@@ -44,7 +44,7 @@ func NewMenubar(c *ui.Context, menus []MenubarMenu, key ...string) *Menubar {
 			parts := ui.MenuBase(c.Key("menubar "+menu.Label), open)
 			parts.Trigger.Padding(t.Space(2), t.Space(3)).
 				Radius(Radius(t, RadiusSm)).Children(func() {
-				ui.Text(c, menu.Label).FontSize(TextSize(t, TextSm))
+				ValueText(c, menu.Label).FontSize(TextSize(t, TextSm))
 			})
 			parts.Popup(func(panel ui.Element) {
 				buildMenuPanel(c, t, panel)

@@ -51,6 +51,10 @@ func (o SelectOption) Text() string {
 // The chain applies the presets from the current theme every frame, so
 // it follows palette and appearance changes. Call it every frame, ahead
 // of anything else the app styles on it, as the view runs.
+//
+// The trigger takes the theme's hover surface while the pointer rests on
+// it. A chosen label that does not fit is clamped to one line, with a
+// tooltip carrying the whole value.
 type Select struct {
 	ui.Element      // the trigger
 	parts           ui.SelectParts[string]
@@ -119,7 +123,9 @@ func NewSelectClear(c *ui.Context, selected *string, options []SelectOption, cle
 			if o.Icon != nil {
 				ui.Icon(c, o.Icon).Size(IconSizeXs, IconSizeXs)
 			}
-			ui.Text(c, o.Text())
+			// A chosen value is a value: keep it on one line and let the
+			// full label show in a tooltip when there is no room.
+			ValueText(c, o.Text()).Grow(1)
 		}
 	})
 
@@ -129,10 +135,11 @@ func NewSelectClear(c *ui.Context, selected *string, options []SelectOption, cle
 			return
 		}
 		ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
-			SVG:      icons.X(),
-			Label:    Message(c, "clear"),
-			Size:     16,
-			IconSize: IconSizeXs,
+			SVG:         icons.X(),
+			Label:       Message(c, "clear"),
+			Size:        16,
+			IconSize:    IconSizeXs,
+			SpinOnHover: true,
 			OnClick: func() {
 				*selected = ""
 				s.cleared = true
@@ -174,7 +181,7 @@ func NewSelectClear(c *ui.Context, selected *string, options []SelectOption, cle
 				// The name of a group shows above its options.
 				if o.Group != "" && o.Group != group {
 					group = o.Group
-					ui.Text(c, group).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
+					ValueText(c, group).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
 						Padding(t.Space(1), t.Space(2))
 				}
 				item := s.parts.Item(o.Value).Padding(t.Space(1.5), t.Space(2)).Radius(Radius(t, RadiusSm)).
@@ -186,9 +193,9 @@ func NewSelectClear(c *ui.Context, selected *string, options []SelectOption, cle
 					if o.Icon != nil {
 						ui.Icon(c, o.Icon).Size(IconSizeXs, IconSizeXs)
 					}
-					ui.Text(c, o.Text()).Grow(1)
+					ValueText(c, o.Text()).Grow(1)
 					if o.Value == *selected {
-						ui.Icon(c, icons.Check()).Size(IconSizeSm, IconSizeSm).TextColor(t.Accent)
+						optionCheck(c, s.parts.Trigger, "select:"+o.Value, icons.Check(), t)
 					}
 				})
 				if o.Disabled {
@@ -196,12 +203,16 @@ func NewSelectClear(c *ui.Context, selected *string, options []SelectOption, cle
 				}
 			}
 			if len(options) == 0 && s.emptyTextRef != nil && *s.emptyTextRef != "" {
-				ui.Text(c, *s.emptyTextRef).TextColor(t.TextMuted).
+				ValueText(c, *s.emptyTextRef).TextColor(t.TextMuted).
 					FontSize(TextSize(t, TextSm)).Padding(t.Space(1), t.Space(2))
 			}
 		})
 	})
 
+	// Paint the frame on this frame too: a caller that uses the zero
+	// variant still gets the input-like trigger, and hover is read here
+	// every build.
+	s.apply()
 	return s
 }
 
@@ -291,7 +302,7 @@ func (s *Select) Placeholder(text string) *Select {
 	c := s.c
 	if _, ok := s.chosen(); !ok {
 		s.placeholderSlot.Children(func() {
-			ui.Text(c, text).TextColor(c.Theme().TextMuted)
+			ValueText(c, text).TextColor(c.Theme().TextMuted)
 		})
 	}
 	return s
@@ -308,6 +319,12 @@ func (s *Select) Label(text string) *Select {
 func (s *Select) Disabled(on bool) *Select {
 	s.disabled = on
 	s.Element = s.Element.Disabled(on)
+	if on {
+		s.Element = s.Element.Cursor(ui.CursorNotAllowed)
+	} else {
+		s.Element = s.Element.Cursor(ui.CursorPointer)
+	}
+	s.apply()
 	return s
 }
 
@@ -400,7 +417,12 @@ func (s *Select) apply() {
 	if s.shape == ShapeRound || s.shape == ShapeCircle {
 		radius = 1000
 	}
-	s.Element = s.Element.Background(l.Bg).Border(l.Width, border).Radius(radius)
+	// The trigger takes the theme's hover surface and a shaded border while
+	// the pointer rests on it, fading with the shared transition.
+	bg, border := frameHover(t, s.Element, l.Bg, border, l.Width)
+	s.Element = s.Element.Background(bg).Border(l.Width, border).Radius(radius).
+		Transition(StateTransition())
+	s.Element = fieldInk(s.Element, t)
 	v, h := FramePadding(t, s.size)
 	s.Element = s.Element.Padding(v, h).FontSize(FrameFontSize(t, s.size))
 }

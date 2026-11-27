@@ -63,6 +63,11 @@ overlaypkg.NewDrawer(c, overlaypkg.DrawerOptions{
 
 ## 状态与限制
 
+**状态**
+
+- 标题用根包 `ValueText`：单行省略，悬停或聚焦时用 tooltip 显示完整标题；`Description` 是正文，保持多行。
+- 右上角关闭图标在悬停/聚焦时旋转 90°，颜色经 `StateTransition` 渐变。`ShowClose` 为 nil 时显示。
+
 **限制**
 
 - 没有滑入滑出的姿态动画（见 [motion.md](motion.md)）。

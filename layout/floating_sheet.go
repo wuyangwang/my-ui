@@ -25,6 +25,10 @@ type FloatingSheetProps struct {
 	CloseThreshold float32
 	// HeaderActions builds controls at the right of the drag header.
 	HeaderActions func()
+	// ShowClose hides the corner close button when false. A nil value
+	// keeps the existing behavior: the button is drawn unless
+	// HeaderActions supplies its own controls.
+	ShowClose *bool
 	// Inline keeps room for the sheet in the flow; dragged taller, it
 	// covers the content above. Without it the sheet is absolutely
 	// positioned at the bottom of its container.
@@ -117,17 +121,28 @@ func NewFloatingSheet(c *ui.Context, open *bool, p FloatingSheetProps, build fun
 				*h = nearestSnap(*h, p.SnapPoints, containerH, minH, maxH)
 			}
 		}
+		// The header is the drag handle. Hovering it lifts the surface;
+		// the shared transition fades the shade in and out.
+		if head.Hovered() && !held {
+			head = head.Background(t.SurfaceHover)
+		}
 		head.Children(func() {
 			// The grabber tells the user the header is a handle.
 			ui.Box(c).Width(t.Space(8)).Height(t.Space(0.5)).
 				Radius(t.Space(1)).Background(t.Border).
 				MarginEnd(t.Space(2))
-			ui.Text(c, p.Title).FontSize(TextSize(t, TextSm)).Bold().Grow(1)
+			ValueText(c, p.Title).FontSize(TextSize(t, TextSm)).Bold().Grow(1)
 			if p.HeaderActions != nil {
 				p.HeaderActions()
-			} else {
+			}
+			showClose := p.HeaderActions == nil
+			if p.ShowClose != nil {
+				showClose = *p.ShowClose
+			}
+			if showClose {
 				close := controls.NewIconAction(c, controls.IconActionOptions{
 					SVG: icons.X(), Label: Message(c, "close"),
+					SpinOnHover: true,
 				})
 				if close.Clicked() {
 					*open = false

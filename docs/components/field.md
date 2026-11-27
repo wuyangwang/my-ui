@@ -78,8 +78,14 @@ forms.NewField(c, "数量", &app.count, func() *forms.InputNumber {
 | 无效（invalid） | 控件取 danger 边框，标签转 danger，错误 `role="alert"` |
 | 空（empty） | `Required` 规则失败时为空值显示错误；`Valid()` 为 `false` |
 | 加载中（loading） | 不适用：本组件没有异步校验（见限制） |
+| 悬停（hover） | 非禁用/非聚焦的外框取 `SurfaceHover` 与主题派生边框色，经 `StateTransition` 淡入 |
+| 聚焦（focus） | 外框取 `Accent`；内文取主题的焦点环、`CaretColor(t.Accent)` 与 `SelectionColor(t.Selection)` |
+| 禁用 | 文本与外框光标均为 `CursorNotAllowed`，不显示悬停变色 |
+| 清除按钮 | X 字形在悬停时旋转 90° 并变深，只改字形颜色 |
+| 标签 | 可点击标签走 `ValueText`；悬停时字色转 `Accent`，无效时保持 danger |
 
 **限制**
+- 输入文本是 mygo `TextInput`/`TextArea` 原生绘制的：本库只管外框、光标/选区颜色与焦点环，不把它改成 `ValueText`，所以输入内容本身没有省略号与 tooltip。
 - 无异步校验、防抖、跨字段联动重校验；应用可在字段外自行管理，或在值变化后重建字段。
 - `Rule` 只接受字符串；非字符串值经 `fmt.Sprint` 转换，复杂规则请自行把值格式化后再比较。
 - `Valid()` 每帧反映规则结果，但错误**文案**只在 `When` 指定的时机出现——这是有意的，避免表单一打开就满屏红字。

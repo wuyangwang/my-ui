@@ -20,7 +20,8 @@ type EmptyStateOptions struct {
 
 // NewEmptyState builds a centered, icon-first explanation of an empty
 // list or page. The icon draws in the theme's accent, at the library's
-// shared large size.
+// shared large size. Title is a value: it elides on overflow and a
+// tooltip carries the whole line; Description remains multi-line prose.
 func NewEmptyState(c *ui.Context, o EmptyStateOptions) ui.Element {
 	t := c.Theme()
 	return ui.Column(c).FillWidth().Padding(t.Space(10), t.Space(6)).
@@ -34,7 +35,7 @@ func NewEmptyState(c *ui.Context, o EmptyStateOptions) ui.Element {
 			})
 		}
 		if o.Title != "" {
-			ui.Text(c, o.Title).FontSize(TextSize(t, TextLg)).Bold()
+			ValueText(c, o.Title).FontSize(TextSize(t, TextLg)).Bold()
 		}
 		if o.Description != "" {
 			ui.Text(c, o.Description).FontSize(TextSize(t, TextSm)).

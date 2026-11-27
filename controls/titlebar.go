@@ -63,7 +63,9 @@ type TitleBarOptions struct {
 	// context. It takes the place of Icon when both are given — use it
 	// for an app that draws its own brand.
 	Logo func()
-	// Name is the name of the app, drawn beside the logo.
+	// Name is the name of the app, drawn beside the logo. It is shown
+	// as one line with an ellipsis when it does not fit, with the full
+	// name in a tooltip.
 	Name string
 	// Maximized points at the window's maximized state, which the app
 	// owns: with it non-nil the maximize control flips between the
@@ -182,7 +184,9 @@ func NewTitleBar(c *ui.Context, o TitleBarOptions) *TitleBar {
 				MarginStart(t.Space(3))
 			mark.Children(brand)
 			if o.Name != "" {
-				name := ui.Text(c, o.Name).SingleLine().
+				// A value that may not fit in a narrow window: one
+				// line with an ellipsis and the full name in a tooltip.
+				name := ValueText(c, o.Name).
 					FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
 				name.MarginStart(t.Space(2))
 			}
@@ -191,7 +195,9 @@ func NewTitleBar(c *ui.Context, o TitleBarOptions) *TitleBar {
 		row.Children(func() {
 			brand()
 			if o.Name != "" {
-				name := ui.Text(c, o.Name).SingleLine().
+				// A value that may not fit in a narrow window: one
+				// line with an ellipsis and the full name in a tooltip.
+				name := ValueText(c, o.Name).
 					FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
 				name.MarginStart(t.Space(2))
 			}
@@ -247,6 +253,9 @@ func (tb *TitleBar) control(name string, height float32, svg *ui.SVG, danger, ma
 	b := NewButton(c, "").Ghost()
 	b.Element = b.Element.Radius(0).Size(titleBarControlWidth, height)
 	b.Label(name)
+	// The glyph is unlabelled on screen: the tooltip says what the
+	// button does, and also describes it to assistive technology.
+	b.Element = b.Element.Tooltip(name)
 	b.FontSize(TextSize(t, TextSm))
 	// The ink and the hover follow the bar's theme every frame: the
 	// inactive window's controls dim, and close hovers in danger.
@@ -319,9 +328,10 @@ func (tb *TitleBar) lights(height float32) {
 // light builds one traffic light: a round button the size of the dot,
 // painted by the dot's own color, darkened on hover. inactive is the gray
 // an inactive window paints it, from the theme. glyph draws the glyph the
-// hover shows, in an ink derived from the dot's color; mark sets the
-// window's maximize button; the app's onClick minimizes, maximizes or
-// closes the window.
+// hover shows, in an ink derived from the dot's color; it lives in its
+// own layer and fades in over MotionFast instead of appearing at once.
+// mark sets the window's maximize button; the app's onClick minimizes,
+// maximizes or closes the window.
 func (tb *TitleBar) light(name string, base, inactive ui.Color, glyph func(p *ui.Painter, r ui.Rect, ink ui.Color), mark bool, height float32, onClick func()) {
 	c := tb.c
 	t := c.Theme()
@@ -329,6 +339,9 @@ func (tb *TitleBar) light(name string, base, inactive ui.Color, glyph func(p *ui
 	b.Element = b.Element.Size(titleBarLightSize, titleBarLightSize).
 		Radius(titleBarLightSize / 2).Padding(0)
 	b.Label(name)
+	// Traffic lights are coloured dots: name them on hover as well as
+	// for a screen reader, without changing the platform's own hues.
+	b.Element = b.Element.Tooltip(name)
 	b.FontSize(TextSize(t, TextXs))
 	// The dot: its own color, a step toward black on hover, and the
 	// theme's inactive gray on an inactive window. The glyph shows
@@ -340,12 +353,25 @@ func (tb *TitleBar) light(name string, base, inactive ui.Color, glyph func(p *ui
 		fill = base.MixOklab(ui.RGB(0, 0, 0), 0.12)
 	}
 	b.Background(fill)
+	// The glyph is a layer of its own, so its ink can come and go while
+	// the dot keeps its color. The fade is NonMotion: under Reduce
+	// Motion it still fades, because a fade moves nothing on screen.
+	show := float32(0)
 	if (b.Hovered() || b.Pressed()) && c.WindowActive() {
-		ink := lightInk(base)
-		b.Draw(func(p *ui.Painter, r ui.Rect) {
-			glyph(p, r, ink)
-		})
+		show = 1
 	}
+	fade := b.Element.AnimateTo("light-glyph", show,
+		ui.Animation{Duration: MotionFast, NonMotion: true})
+	ink := lightInk(base)
+	b.Element.Children(func() {
+		layer := ui.Box(c).Size(titleBarLightSize, titleBarLightSize).
+			IgnoreInput(true).Opacity(fade)
+		if fade > 0 {
+			layer.Draw(func(p *ui.Painter, r ui.Rect) {
+				glyph(p, r, ink)
+			})
+		}
+	})
 	if mark {
 		b.Element = b.Element.MaximizeButton()
 	}

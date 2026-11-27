@@ -45,6 +45,7 @@ forms.NewFormWith(c, myui.Outline, func() {
 | 描边（`Outline`） | `Surface` 表面 + 1px `Border` + 大圆角 |
 | 弱底（`Secondary`） | `Surface` 表面 + 大圆角，无边框 |
 | 字段级禁用/只读/无效/空 | 由其中的 `Field` 决定，Form 不重复实现 |
+| 字段悬停/聚焦 | 由 `Field` 的外框与标签绘制：外框取 `SurfaceHover`/派生边框，标签字色转 `Accent`，见 [field.md](field.md#状态与限制) |
 | 加载中（loading） | 不适用：Form 没有异步状态 |
 
 **限制**

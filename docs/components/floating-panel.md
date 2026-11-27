@@ -7,7 +7,8 @@
 | 符号 | 作用 |
 |---|---|
 | `FloatingPlacement` | 角落枚举：`FloatBottomRight`（默认）/ `FloatBottomLeft` / `FloatTopRight` / `FloatTopLeft` |
-| `FloatingPanelProps.Title` | 标题行文字 |
+| `FloatingPanelProps.Title` | 标题行文字，用 `ValueText` 单行省略并带完整文本 tooltip |
+| `FloatingPanelProps.ShowClose` | `*bool`；false 隐藏关闭图标，nil 为显示 |
 | `FloatingPanelProps.Placement` | 角落；零值为右下 |
 | `FloatingPanelProps.Width` | 初始宽度，零为主题 `Space(90)` |
 | `FloatingPanelProps.Offset` | 距角落的缩进，零为主题 `Space(4)` |
@@ -19,6 +20,12 @@
 | `(*FloatingPanel).Open()` | 本帧是否显示 |
 
 ## 状态与限制
+
+**状态**
+
+- 标题过长时单行省略，悬停或聚焦时用 tooltip 显示完整标题；正文与页脚不做截断。
+- 关闭图标在悬停/聚焦时旋转 90°、颜色渐变；`ShowClose` 为 nil 时显示。
+- 两条缩放握柄平时透明，悬停或按住时用 `AnimateColor` 淡入主题强调色；减少动态效果时直接到位。
 
 **限制**
 

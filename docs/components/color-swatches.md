@@ -17,12 +17,14 @@
 | 方法 | 作用 |
 |---|---|
 | `NewColorSwatches(c *ui.Context, value *ui.Color, swatches ...ColorSwatch) *ColorSwatches` | 建一排色块，选中色写入 `*value` |
-| `ColorSwatch{Color, Label}` | 一个色块的颜色与无障碍名 |
+| `ColorSwatch{Color, Label}` | 一个色块的颜色与无障碍名；`Label` 同时是悬浮提示与无障碍描述 |
 | `Size(d float32)` | 色块边长，默认 24 DIP |
 | `Square(on bool)` | 方角而非圆形 |
 | `Wrap(on bool)` | 允许换行 |
 
-## 限制
+## 状态与限制
 
+- 有名字的色块在悬停或键盘聚焦时显示 `Tooltip(Label)`；`Label` 设为无障碍名，同时作为 tooltip 的描述，让只有颜色的色块也能读出来。
+- 选中勾常驻构建，随选择变化在 `MotionFast` 内淡入并从 60% 放大；Reduce Motion 下直接显隐。
 - 不内置自定义颜色入口；Lobe 的 `EnableColorPicker` 在这里由应用组合 `controls.NewColorPicker` 实现。
 - `ui.RadioGroup` 不向组本身传播 `Changed`；需要知道变化时比较传入的 `*value`。

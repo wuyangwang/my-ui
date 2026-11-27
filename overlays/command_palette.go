@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	ctrlpkg "github.com/wuyangwang/my-ui/controls"
+	"github.com/wuyangwang/my-ui/icons"
 )
 
 // Command is one row of a command palette. OnSelect runs when the row
@@ -18,11 +19,26 @@ type Command struct {
 	OnSelect func()
 }
 
+// CommandPaletteOptions configures NewCommandPalette at construction time.
+// The options are variadic, so a palette can still be built with just its
+// open flag, query and commands.
+type CommandPaletteOptions struct {
+	// ShowClose hides the corner close button when false. A nil value
+	// keeps the button on.
+	ShowClose *bool
+}
+
 // NewCommandPalette builds a centered command dialog over the window.
-// open and query belong to the app, like DialogBase's open flag.
-func NewCommandPalette(c *ui.Context, open *bool, query *string, commands []Command) ui.Element {
+// open and query belong to the app, like DialogBase's open flag. With no
+// options the header carries a close button; pass ShowClose false to leave
+// it out.
+func NewCommandPalette(c *ui.Context, open *bool, query *string, commands []Command, opts ...CommandPaletteOptions) ui.Element {
 	if query == nil {
 		query = new(string)
+	}
+	showClose := true
+	if len(opts) > 0 && opts[0].ShowClose != nil {
+		showClose = *opts[0].ShowClose
 	}
 	t := c.Theme()
 	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
@@ -31,6 +47,17 @@ func NewCommandPalette(c *ui.Context, open *bool, query *string, commands []Comm
 			Background(t.Background).Border(1, t.Border).
 			Shadow(0, 16, 48, -12, t.Text.Alpha(0.32))
 		panel.Children(func() {
+			if showClose {
+				ui.Row(c).FillWidth().Justify(ui.End).Padding(0, t.Space(3)).
+					Children(func() {
+						ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
+							SVG:         icons.X(),
+							Label:       Message(c, "close"),
+							SpinOnHover: true,
+							OnClick:     func() { *open = false },
+						})
+					})
+			}
 			input := ui.TextInput(c, query).Placeholder(Message(c, "searchCommands")).
 				FontSize(TextSize(t, TextMd)).Padding(t.Space(3), t.Space(4))
 			input.Background(ui.Transparent).Border(0, ui.Transparent)
@@ -44,13 +71,16 @@ func NewCommandPalette(c *ui.Context, open *bool, query *string, commands []Comm
 						continue
 					}
 					found++
-					row := ctrlpkg.NewButton(c, cmd.Label).Ghost().Block().Sm().
+					row := ctrlpkg.NewButton(c, "").Ghost().Block().Sm().
 						Justify(ui.Start).Padding(t.Space(2), t.Space(3))
 					row.Children(func() {
 						if cmd.Icon != nil {
 							ui.Icon(c, cmd.Icon).Size(IconSizeSm, IconSizeSm).
-								TextColor(t.TextMuted)
+								TextColor(t.TextMuted).MarginEnd(t.Space(2))
 						}
+						// A command label is a value: one line with an
+						// ellipsis, and the full text on hover or focus.
+						ValueText(c, cmd.Label)
 					})
 					if cmd.Shortcut != "" {
 						ui.Text(c, cmd.Shortcut).FontSize(TextSize(t, TextXs)).

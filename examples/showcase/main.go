@@ -39,6 +39,7 @@ type showcase struct {
 	draft         string
 	lang          string
 	langs         []string
+	longChoice    string // the long-value Select on the Select page
 	size          string
 	password      string
 	mail          bool

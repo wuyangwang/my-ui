@@ -20,7 +20,7 @@ Secondary 变体用 `t.Surface`。占位文字 `t.TextMuted`，提示信息 `t.D
 | `NewHotkeyInput(c *ui.Context, value *string) *HotkeyInput` | 建录制器，写入 `*value` |
 | `Placeholder(s string)` | 空值时的提示文字 |
 | `Reset(s string)` | 默认快捷键，值不同时显示重设按钮 |
-| `AllowClear(on bool)` | 显示清除按钮 |
+| `AllowClear(on bool)` | 显示清除按钮（× 字形悬停/聚焦时转 90°） |
 | `Conflicts(keys ...string)` | 拒绝的快捷键表 |
 | `OnConflict(fn func(string))` | 被拒绝时回调 |
 | `Messages(invalid, conflict string)` | 两条拒绝消息 |
@@ -29,8 +29,9 @@ Secondary 变体用 `t.Surface`。占位文字 `t.TextMuted`，提示信息 `t.D
 | `Control() ui.Element` | 焦点所在的内层控件 |
 | `Value() string` · `Changed()` | 当前值与本帧是否变化 |
 
-## 限制
+## 状态与限制
 
+- 清除按钮是 `NewIconAction` 且开启 `SpinOnHover`：悬停或键盘聚焦转 90° 并微放大，Reduce Motion 下直接到目标角度；重设按钮不旋转。
 - 不自动检测 Apple 平台；`mod` 取 Ctrl，`meta` 取 Super，需要平台化命名时由应用改写键名。
 - 键名表覆盖字母、数字、常见命名键与 F1–F12；其他按键不能录制。
 - 默认消息为英文，用 `Messages` 本地化。

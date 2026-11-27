@@ -149,7 +149,8 @@ func (h *HotkeyInput) Reset(s string) *HotkeyInput {
 }
 
 // AllowClear adds a button that empties the shortcut and returns the
-// field, for chaining.
+// field, for chaining. The clear glyph turns a quarter turn while the
+// pointer or keyboard focus rests on it, as a close affordance does.
 func (h *HotkeyInput) AllowClear(on bool) *HotkeyInput {
 	h.allowClear = on
 	if h.clearDone || !on || h.focused || *h.value == "" || h.cfg.disabled {
@@ -159,6 +160,7 @@ func (h *HotkeyInput) AllowClear(on bool) *HotkeyInput {
 	h.clearSlot.Children(func() {
 		NewIconAction(h.c.Key("hotkey-clear"), IconActionOptions{
 			SVG: icons.X(), Label: "Clear shortcut",
+			SpinOnHover: true,
 			OnClick: func() {
 				*h.value, h.rec.invalid, h.rec.conflict = "", false, false
 			},

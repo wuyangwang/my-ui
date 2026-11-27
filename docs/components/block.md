@@ -21,7 +21,8 @@ Block 是 shadcn Card 的弱底形态：表面 `t.Background`/`t.Surface`，`Out
 
 - `Clickable` 时用 `ui.ButtonBase`，否则用 `ui.Box`；点击回调 `OnChanged`，也可直接读返回元素的 `Clicked()`。
 - `Variant` 使用根包共享词表：`Default` 淡底、`Outline` 带边框、`Ghost` 无面、`Secondary` 主题面。
-- 悬停只改变底色，颜色经 `StateTransition()` 过渡；`Shadow` 加两层柔和阴影。
+- 悬停只改变底色，颜色经 `StateTransition()` 过渡；`Shadow` 加两层柔和阴影。键盘聚焦时显示取自主题的 focus ring（`t.Focus`，零值时回退 `t.Accent`）与 `t.FocusRingOffset`。
+- 可点击块按下时经 `AnimateTo("block-press", …, MotionFast)` 产生极轻微的视觉回缩（`Scale(0.99…)`）；`AnimateTo` 遵循 Reduce Motion，减少动态效果时回缩直接到位，不改变布局尺寸。
 - `Disabled` 透传给元素，禁用时不触发 `OnChanged`。
 
 ## API
@@ -47,4 +48,4 @@ Block 是 shadcn Card 的弱底形态：表面 `t.Background`/`t.Surface`，`Out
 ## 限制
 
 - 点击是瞬时动作，没有“选中”状态；需要持续状态时由 app 持有指针并据此改变 `Variant`。
-- 阴影与圆角取自主题，不提供逐边配置。
+- 阴影与圆角取自主题，不提供逐边配置。按下的缩放是视觉变换，不参与布局计算。

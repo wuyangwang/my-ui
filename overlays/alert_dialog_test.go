@@ -2,6 +2,7 @@ package overlays
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	. "github.com/wuyangwang/my-ui"
@@ -102,5 +103,80 @@ func TestAlertDialogFollowsTheTheme(t *testing.T) {
 				t.Errorf("%v: %q is not on screen", a, s)
 			}
 		}
+	}
+}
+
+func TestAlertDialogCloseButtonAndOptOut(t *testing.T) {
+	for _, show := range []bool{true, false} {
+		open, dismissed := true, false
+		view := func(c *ui.Context) {
+			Apply(c, Options{Appearance: AppearanceLight})
+			a := NewAlertDialog(c, AlertDialogOptions{
+				Open:      &open,
+				Title:     "删除项目？",
+				Message:   "此操作不能撤销。",
+				Actions:   []DialogAction{{Label: "取消"}},
+				OnDismiss: func() { dismissed = true },
+			})
+			a.ShowClose(show)
+		}
+		tt := ui.NewTester(view, 500, 400)
+		tt.Advance(time.Second)
+		close, ok := tt.Access("Close")
+		if show && !ok {
+			t.Fatal("the alert has no close button")
+		}
+		if !show {
+			if ok {
+				t.Fatal("the close button survived the opt-out")
+			}
+			continue
+		}
+		b := close.Bounds
+		tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		tt.Advance(time.Second)
+		if open {
+			t.Error("the close button did not close the alert")
+		}
+		if !dismissed {
+			t.Error("the close button did not report OnDismiss")
+		}
+	}
+}
+
+func TestAlertDialogShowCloseOptionHidesTheButton(t *testing.T) {
+	open, hide := true, false
+	view := func(c *ui.Context) {
+		Apply(c, Options{Appearance: AppearanceLight})
+		NewAlertDialog(c, AlertDialogOptions{
+			Open:      &open,
+			Title:     "删除项目？",
+			ShowClose: &hide,
+		})
+	}
+	tt := ui.NewTester(view, 500, 400)
+	tt.Advance(time.Second)
+	if _, ok := tt.Access("Close"); ok {
+		t.Fatal("ShowClose false still drew the close button")
+	}
+}
+
+func TestAlertDialogTitleDescribesItsFullValue(t *testing.T) {
+	const title = "一个非常非常长的标题，放不进一行时要能读到完整内容"
+	open := true
+	view := func(c *ui.Context) {
+		Apply(c, Options{Appearance: AppearanceLight})
+		NewAlertDialog(c, AlertDialogOptions{Open: &open, Title: title})
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Advance(time.Second)
+	// The dialog panel itself is named after the title, so ask for the
+	// text node rather than the panel to read the value's tooltip.
+	info, ok := tt.AccessByRole(ui.RoleText, title)
+	if !ok {
+		t.Fatal("the title is not on screen")
+	}
+	if info.Description != title {
+		t.Errorf("the title describes %q, want %q", info.Description, title)
 	}
 }

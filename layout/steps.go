@@ -140,7 +140,7 @@ func (s *Steps) build() {
 				}
 			})
 			ui.Column(s.c).Gap(t.Space(0.5)).Children(func() {
-				ui.Text(s.c, item.Title).FontSize(TextSize(t, TextSm)).Bold().TextColor(t.Text)
+				ValueText(s.c, item.Title).FontSize(TextSize(t, TextSm)).Bold().TextColor(t.Text)
 				if item.Description != "" {
 					ui.Text(s.c, item.Description).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted)
 				}

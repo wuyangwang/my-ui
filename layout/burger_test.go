@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	. "github.com/wuyangwang/my-ui"
 	"github.com/wuyangwang/my-ui/icons"
 )
 
@@ -37,5 +38,41 @@ func TestBurgerOpensAndChooses(t *testing.T) {
 	}
 	if open {
 		t.Error("the menu did not close after a choice")
+	}
+}
+
+func TestBurgerFullscreenCloseButtonAndOptOut(t *testing.T) {
+	for _, show := range []bool{true, false} {
+		open := true
+		view := func(c *ui.Context) {
+			Apply(c, Options{Appearance: AppearanceLight})
+			p := BurgerProps{
+				Fullscreen: true,
+				Items:      []BurgerItem{{Key: "chat", Label: "聊天"}},
+			}
+			if !show {
+				hide := false
+				p.ShowClose = &hide
+			}
+			NewBurger(c, &open, p)
+		}
+		tt := ui.NewTester(view, 400, 300)
+		tt.Advance(time.Second)
+		close, ok := tt.Access("Close")
+		if show && !ok {
+			t.Fatal("the fullscreen menu has no close button")
+		}
+		if !show {
+			if ok {
+				t.Fatal("the close button survived the opt-out")
+			}
+			continue
+		}
+		b := close.Bounds
+		tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		tt.Advance(time.Second)
+		if open {
+			t.Error("the close button did not close the fullscreen menu")
+		}
 	}
 }

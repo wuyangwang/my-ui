@@ -16,7 +16,9 @@ import (
 //
 // The chips show the label of an option and the app holds that label:
 // MyGo's token field keeps the text of its chips, so the value of a
-// multi-select is its label, not a value of its own.
+// multi-select is its label, not a value of its own. The field takes the
+// theme's hover surface under the pointer; chip labels belong to the
+// token field and cannot be given a tooltip of their own.
 type MultiSelect struct {
 	ui.Element // the field of chips
 	c          *ui.Context
@@ -198,6 +200,12 @@ func (m *MultiSelect) Control() ui.Element { return m.Element }
 // chaining.
 func (m *MultiSelect) Disabled(on bool) *MultiSelect {
 	m.Element = m.Element.Disabled(on)
+	if on {
+		m.Element = m.Element.Cursor(ui.CursorNotAllowed)
+	} else {
+		m.Element = m.Element.Cursor(ui.CursorText)
+	}
+	m.apply()
 	return m
 }
 
@@ -237,7 +245,8 @@ func (m *MultiSelect) apply() {
 		if m.invalid {
 			border = t.Danger
 		}
-		m.Element = m.Element.Background(l.Bg).Border(l.Width, border).Radius(Radius(t, RadiusMd)).Padding(v, h)
+		bg, edge := frameHover(t, m.Element, l.Bg, border, l.Width)
+		m.Element = m.Element.Background(bg).Border(l.Width, edge).Radius(Radius(t, RadiusMd)).Padding(v, h)
 	}
 	switch m.shape {
 	case ShapeRound, ShapeCircle:
@@ -245,5 +254,5 @@ func (m *MultiSelect) apply() {
 	default:
 		m.Element = m.Element.Radius(Radius(t, RadiusMd))
 	}
-	m.Element = m.Element.FontSize(FrameFontSize(t, m.size))
+	m.Element = m.Element.Transition(StateTransition()).FontSize(FrameFontSize(t, m.size))
 }

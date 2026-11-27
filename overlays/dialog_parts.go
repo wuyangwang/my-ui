@@ -24,7 +24,7 @@ func buildPanelParts(c *ui.Context, panel ui.Element, p panelParts, close func()
 	th := c.Theme()
 	panel.Children(func() {
 		if p.Title != "" {
-			ui.Text(c, p.Title).FontSize(TextSize(th, TextLg)).Bold()
+			ValueText(c, p.Title).FontSize(TextSize(th, TextLg)).Bold()
 		}
 		if p.Description != "" {
 			ui.Text(c, p.Description).FontSize(TextSize(th, TextSm)).
@@ -38,10 +38,11 @@ func buildPanelParts(c *ui.Context, panel ui.Element, p panelParts, close func()
 		}
 		if p.ShowClose {
 			ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
-				SVG:      icons.X(),
-				Label:    Message(c, "close"),
-				IconSize: IconSizeSm,
-				OnClick:  close,
+				SVG:         icons.X(),
+				Label:       Message(c, "close"),
+				IconSize:    IconSizeSm,
+				SpinOnHover: true,
+				OnClick:     close,
 			}).Absolute().Top(th.Space(4)).Right(th.Space(4))
 		}
 	})

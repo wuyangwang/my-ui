@@ -45,20 +45,24 @@ func (cb *Checkbox) applyLook() {
 		border = t.Danger
 	}
 	cb.box.Size(d, d).Radius(Radius(t, RadiusSm)).Border(1, border)
-	if cb.checked != nil && *cb.checked {
+	selected := cb.checked != nil && *cb.checked
+	if selected {
 		fill := t.Accent
 		if cb.invalid {
 			fill = t.Danger
 		}
 		cb.box.Background(fill).Border(1, fill)
-		cb.box.Children(func() {
-			// ui.Box is a column; margin the leaf into the center
-			// instead of nesting a Row, which duplicates the glyph.
-			s := checkGlyph(d)
-			ui.Icon(cb.c, icons.Check()).Size(s, s).
-				Margin((d-s)/2, 0, 0, (d-s)/2).TextColor(t.AccentText)
-		})
 	}
+	// The tick is built on every frame, even while it is invisible, so
+	// its fade and scale keep their value across a change of state.
+	cb.box.Children(func() {
+		// ui.Box is a column; margin the leaf into the center
+		// instead of nesting a Row, which duplicates the glyph.
+		s := checkGlyph(d)
+		glyph := ui.Icon(cb.c, icons.Check()).Size(s, s).
+			Margin((d-s)/2, 0, 0, (d-s)/2).TextColor(t.AccentText)
+		selectedGlyph(cb.c, glyph, selected)
+	})
 }
 
 // boxSize is the size of the box in DIPs.
@@ -148,7 +152,8 @@ func NewCheckboxState(c *ui.Context, state *ui.CheckState, label string) *Checkb
 }
 
 // applyLook paints the box for the state: a check when on, a dash when
-// mixed, empty when off.
+// mixed, empty when off. The glyph is one stable box, so the check and
+// the dash share the fade and scale that show or hide them.
 func (cs *CheckboxState) applyLook() {
 	t := cs.c.Theme()
 	d := 18
@@ -157,27 +162,32 @@ func (cs *CheckboxState) applyLook() {
 	} else if cs.size == SizeLg {
 		d = 22
 	}
-	cs.box.Size(float32(d), float32(d)).Radius(Radius(t, RadiusSm)).Border(1, t.Border)
-	if cs.state == nil {
-		return
-	}
-	switch *cs.state {
-	case ui.CheckOn:
+	side := float32(d)
+	cs.box.Size(side, side).Radius(Radius(t, RadiusSm)).Border(1, t.Border)
+	selected := cs.state != nil && (*cs.state == ui.CheckOn || *cs.state == ui.CheckMixed)
+	if selected {
 		cs.box.Background(t.Accent).Border(1, t.Accent)
-		cs.box.Children(func() {
-			s := checkGlyph(float32(d))
-			ui.Icon(cs.c, icons.Check()).Size(s, s).
-				Margin((float32(d)-s)/2, 0, 0, (float32(d)-s)/2).
-				TextColor(t.AccentText)
-		})
-	case ui.CheckMixed:
-		cs.box.Background(t.Accent).Border(1, t.Accent)
-		cs.box.Children(func() {
-			w := float32(d - 8)
-			ui.Box(cs.c).Size(w, 2).Radius(1).Background(t.AccentText).
-				Margin(float32(d-2)/2, 0, 0, (float32(d)-w)/2)
-		})
 	}
+	cs.box.Children(func() {
+		// A column that centers whatever state the box is in. Keeping
+		// one element here preserves the animation across a change
+		// from off to mixed to on.
+		glyph := ui.Box(cs.c).Size(side, side).AlignItems(ui.Center).Justify(ui.Center)
+		glyph.Children(func() {
+			if cs.state == nil {
+				return
+			}
+			switch *cs.state {
+			case ui.CheckOn:
+				s := checkGlyph(side)
+				ui.Icon(cs.c, icons.Check()).Size(s, s).TextColor(t.AccentText)
+			case ui.CheckMixed:
+				w := side - 8
+				ui.Box(cs.c).Size(w, 2).Radius(1).Background(t.AccentText)
+			}
+		})
+		selectedGlyph(cs.c, glyph, selected)
+	})
 }
 
 // Size applies the sizing of s and returns the box, for chaining.

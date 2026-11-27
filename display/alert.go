@@ -50,7 +50,9 @@ const (
 //
 // It is a live region (RoleAlert by default), so a screen reader
 // announces it as it comes. The app's closed flag hides the alert when it
-// is set to true. Colors are read from c.Theme() on every frame.
+// is set to true. Colors are read from c.Theme() on every frame. The title
+// is a value: it elides on overflow and a tooltip carries the full text;
+// the description stays multi-line prose.
 type Alert struct {
 	ui.Element
 	c           *ui.Context
@@ -101,7 +103,7 @@ func NewAlert(c *ui.Context, title string) *Alert {
 
 		a.texts = ui.Column(c).Grow(1).MinWidth(0)
 		a.texts.Children(func() {
-			a.titleText = ui.Text(c, title).Bold()
+			a.titleText = ValueText(c, title).Bold()
 			a.descSlot = ui.Box(c)
 		})
 		a.action = ui.Row(c).AlignItems(ui.Center).Shrink(0)
@@ -191,9 +193,10 @@ func (a *Alert) Closed(flag *bool) *Alert {
 	if a.action.Valid() {
 		a.action.Children(func() {
 			ctrlpkg.NewIconAction(a.c, ctrlpkg.IconActionOptions{
-				SVG:      icons.X(),
-				Label:    Message(a.c, "close"),
-				IconSize: IconSizeSm,
+				SVG:         icons.X(),
+				Label:       Message(a.c, "close"),
+				IconSize:    IconSizeSm,
+				SpinOnHover: true,
 				OnClick: func() {
 					if a.closed != nil {
 						*a.closed = true

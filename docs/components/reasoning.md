@@ -13,6 +13,7 @@
 | `func (r *Reasoning) Label(name string) *Reasoning` | 给档位组命名（无障碍） |
 | `func (r *Reasoning) OnChanged(fn func()) *Reasoning` | 档位或滑杆变化时回调 |
 | `func (r *Reasoning) Changed() bool` | 本帧是否有控件变化 |
+| 控件标题（显示约定） | 用根包 `ValueText`：单行省略，悬停或聚焦时 tooltip 显示完整标题 |
 
 用法：
 
@@ -24,6 +25,11 @@ ai.NewReasoning(c, ai.ReasoningOptions{
 ```
 
 ## 状态与限制
+
+### 状态
+
+- 标题是值文本：长标题单行省略并在悬停/聚焦时显示完整文本；档位与预设按钮沿用各自的控件状态。
+- 深色主题：面板、标题墨色与 tooltip 都从当帧 `c.Theme()` 取。
 
 ### 已知限制
 

@@ -128,13 +128,21 @@ func NewDraggablePanel(c *ui.Context, size *float32, expanded *bool, p Draggable
 				return
 			}
 			ui.Row(c).Grow(1).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-				glyph := icons.ChevronsRight()
+				// One chevron turns a half-turn when the panel collapses
+				// instead of the glyph being swapped for another one.
+				glyph := icons.ChevronsLeft()
 				if p.Placement == PanelRight {
-					glyph = icons.ChevronsLeft()
+					glyph = icons.ChevronsRight()
+				}
+				turn := float32(180)
+				if *expanded {
+					turn = 0
 				}
 				tg := controls.NewIconAction(c, controls.IconActionOptions{
 					SVG: glyph, Label: "展开面板", Size: t.Space(6),
 				})
+				tg = tg.Rotate(tg.AnimateTo("nav-chev", turn,
+					ui.Animation{Duration: MotionNormal}))
 				if tg.Clicked() {
 					*expanded = true
 					if *size < min {

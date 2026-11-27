@@ -142,13 +142,17 @@ func NewDraggableSideNav(c *ui.Context, width *float32, expanded *bool, p Dragga
 			Background(t.Surface).Border(1, t.Border).
 			Radius(Radius(t, RadiusMd)).Opacity(opacity)
 		tab.Children(func() {
-			glyph := icons.ChevronsLeft()
+			// One chevron turns a half-turn between the expanded and
+			// collapsed states; no second icon is built.
+			turn := float32(0)
 			if !*expanded {
-				glyph = icons.ChevronsRight()
+				turn = 180
 			}
 			tg := controls.NewIconAction(c, controls.IconActionOptions{
-				SVG: glyph, Label: "折叠侧栏", Size: t.Space(5),
+				SVG: icons.ChevronsLeft(), Label: "折叠侧栏", Size: t.Space(5),
 			})
+			tg = tg.Rotate(tg.AnimateTo("nav-chev", turn,
+				ui.Animation{Duration: MotionNormal}))
 			if tg.Clicked() {
 				if *expanded {
 					*last = *width

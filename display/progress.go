@@ -78,24 +78,26 @@ type Progress struct {
 	height   float32
 	segments int
 
-	root      ui.Element
-	info      ui.Element
-	labelSlot ui.Element
-	infoSlot  ui.Element
-	lastLabel string
-	lastInfo  string
-	checkIcon ui.Element
-	crossIcon ui.Element
-	line      ui.Element
-	track     ui.Element
-	segs      ui.Element
-	segBlocks []ui.Element
-	segCount  int
-	inset     ui.Element
-	insetFill ui.Element
-	insetRest ui.Element
-	circle    ui.Element
-	shown     float32
+	root       ui.Element
+	info       ui.Element
+	labelSlot  ui.Element
+	infoSlot   ui.Element
+	statusSlot ui.Element
+	lastLabel  string
+	lastInfo   string
+	checkIcon  ui.Element
+	crossIcon  ui.Element
+	line       ui.Element
+	track      ui.Element
+	segs       ui.Element
+	segBlocks  []ui.Element
+	segCount   int
+	inset      ui.Element
+	insetFill  ui.Element
+	insetRest  ui.Element
+	circle     ui.Element
+	shown      float32
+	shine      float32
 }
 
 // NewProgress creates a progress bar. percent is 0..100; values in (0, 1]
@@ -132,8 +134,13 @@ func (p *Progress) build() {
 		p.info.Children(func() {
 			p.labelSlot = ui.Box(p.c)
 			p.infoSlot = ui.Box(p.c)
-			p.checkIcon = ui.Icon(p.c, icons.Check()).FontSize(TextSize(t, TextSm)).Hidden(true)
-			p.crossIcon = ui.Icon(p.c, icons.X()).FontSize(TextSize(t, TextSm)).Hidden(true)
+			// The slot hides the idle glyphs from layout; inside it the
+			// visible glyph fades and scales in through its opacity.
+			p.statusSlot = ui.Box(p.c).Hidden(true)
+			p.statusSlot.Children(func() {
+				p.checkIcon = ui.Icon(p.c, icons.Check()).FontSize(TextSize(t, TextSm))
+				p.crossIcon = ui.Icon(p.c, icons.X()).FontSize(TextSize(t, TextSm))
+			})
 		})
 
 		p.line = ui.Box(p.c).FillWidth()
@@ -192,6 +199,7 @@ func (p *Progress) apply() {
 	setSlotText(p.c, p.labelSlot, &p.lastLabel, p.label, t.TextMuted)
 	statusInfo := p.showInfo && (p.status == ProgressSuccess || p.status == ProgressException)
 	p.infoSlot.Hidden(!p.showInfo || statusInfo)
+	p.statusSlot.Hidden(!statusInfo)
 	p.infoI(statusInfo, fill)
 	if p.showInfo && !statusInfo {
 		text := strconv.FormatFloat(float64(pct), 'f', -1, 32) + "%"
@@ -245,17 +253,40 @@ func (p *Progress) apply() {
 		p.inset.Hidden(true)
 		thick := p.lineThickness()
 		p.track = p.track.Height(thick).Radius(thick / 2).Background(t.SurfaceHover)
+		if p.percent < 0 {
+			// Loop keeps frames coming but ignores Reduce Motion, so read
+			// the shine in the build phase and park it on a still frame
+			// when the desktop asks for less.
+			if p.c.Preferences().ReduceMotion {
+				p.shine = 0.5
+			} else {
+				p.shine = p.track.Loop("progress-shine", progressShine, ui.Linear)
+			}
+		}
 	}
 }
 
 // infoI shows the status glyph (check or cross) and hides the percent.
+// The glyph fades and grows into place through an animated opacity and
+// scale. NonMotion marks the change as one that moves nothing, so the
+// fade still runs under Reduce Motion; the scale is a visual transform
+// around the glyph's centre and changes no layout.
 func (p *Progress) infoI(on bool, fill ui.Color) {
-	p.checkIcon.Hidden(!on || p.status != ProgressSuccess)
-	p.crossIcon.Hidden(!on || p.status != ProgressException)
-	if on {
-		p.checkIcon = p.checkIcon.TextColor(fill)
-		p.crossIcon = p.crossIcon.TextColor(fill)
+	p.checkIcon = p.checkIcon.TextColor(fill)
+	p.crossIcon = p.crossIcon.TextColor(fill)
+	var checkTarget, crossTarget float32
+	if on && p.status == ProgressSuccess {
+		checkTarget = 1
 	}
+	if on && p.status == ProgressException {
+		crossTarget = 1
+	}
+	check := p.checkIcon.AnimateTo("status-check", checkTarget,
+		ui.Animation{Duration: MotionFast, NonMotion: true})
+	cross := p.crossIcon.AnimateTo("status-cross", crossTarget,
+		ui.Animation{Duration: MotionFast, NonMotion: true})
+	p.checkIcon = p.checkIcon.Opacity(check).Scale(0.85+0.15*check, 0.85+0.15*check)
+	p.crossIcon = p.crossIcon.Opacity(cross).Scale(0.85+0.15*cross, 0.85+0.15*cross)
 }
 
 // paintBar draws the fill of a Bar, or a travelling segment when the
@@ -270,10 +301,11 @@ func (p *Progress) paintBar(pt *ui.Painter, r ui.Rect) {
 		pt.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W * at, H: r.H}, fill, r.H/2)
 		return
 	}
-	pt.AnimationFrame()
-	phase := float32(pt.Now().UnixMilli()%int64(progressShine)) / float32(progressShine)
+	// The phase is read from a Loop in apply(), not from the painter's
+	// clock: AnimationFrame ignores Reduce Motion, so the shine would
+	// keep requesting frames even when the desktop asks for less.
 	w := r.W * 0.3
-	x := r.X - w + (r.W+w)*phase
+	x := r.X - w + (r.W+w)*p.shine
 	pt.Clip(r, 0, func() {
 		pt.Fill(ui.Rect{X: x, Y: r.Y, W: w, H: r.H}, fill, r.H/2)
 	})

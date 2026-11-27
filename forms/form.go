@@ -27,7 +27,9 @@ import (
 // Clicking the label focuses the control. The error is announced as it
 // appears and the control is marked invalid. Whether an error is shown
 // is decided by When; the value is checked every frame, so Valid() is
-// meaningful before the field has ever been left.
+// meaningful before the field has ever been left. The label takes the
+// accent ink while the pointer rests on it, and shows its full text in
+// a tooltip when it does not fit.
 type Field[T any] struct {
 	ui.Element
 	c           *ui.Context
@@ -102,10 +104,10 @@ func NewField[T any, B any](c *ui.Context, label string, value *T, build func() 
 	col.Children(func() {
 		// A face-less button: clicking the label focuses the control.
 		lbl := ui.ButtonBase(c).TabStop(false)
-		lbl.Children(func() {
-			f.labelText = ui.Text(c, label)
-		})
 		f.label = lbl
+		lbl.Children(func() {
+			f.labelText = ValueText(c, label).TextColor(f.labelInk())
+		})
 
 		if build != nil {
 			var ctrl ui.Element
@@ -326,13 +328,23 @@ func (f *Field[T]) Invalid(on bool) *Field[T] {
 	if f.hasCtrl {
 		f.control = f.control.Invalid(on)
 	}
-	t := f.c.Theme()
-	if on {
-		f.labelText = f.labelText.TextColor(t.Danger)
-	} else {
-		f.labelText = f.labelText.TextColor(t.Text)
-	}
+	f.labelText = f.labelText.TextColor(f.labelInk())
 	return f
+}
+
+// labelInk is the color of the label on this frame: danger while the field
+// is invalid, the accent while the pointer rests on the clickable label,
+// the theme's text otherwise. It reads the theme each frame, so an
+// appearance change follows without caching a color.
+func (f *Field[T]) labelInk() ui.Color {
+	t := f.c.Theme()
+	if f.invalid {
+		return t.Danger
+	}
+	if f.label.Hovered() && !f.label.IsDisabled() {
+		return t.Accent
+	}
+	return t.Text
 }
 
 // Touched reports whether the field has been left, so that it has been

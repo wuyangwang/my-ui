@@ -22,6 +22,9 @@ shadcn 式变体词汇的样板：后来的控件照它的形状做。
 | `Label(s string)` | 无障碍名（只有图标时必须给） |
 | `Width(w float32)` | 宽度（DIP） |
 | `Block()` | 占满整行 |
+| `Busy(on bool)` 的忙碌图标 | 转圈；Reduce Motion 下停在初始角度，不再旋转 |
+| 焦点环 | 沿用框架的焦点环，颜色取当帧 `t.Focus`（为空时回退 `t.Accent`），偏移取 `t.FocusRingOffset` |
+| 按下反馈 | `AnimateTo("button-press", …)` 驱动 2% 缩放（`MotionFast`），纯视觉变换不改布局 |
 
 变体词表（与 shadcn 对齐）：
 
@@ -37,6 +40,12 @@ shadcn 式变体词汇的样板：后来的控件照它的形状做。
 | `Success`/`Info`/`Warning` | 语义色填充（主题层的三种语义色，明暗各一套） |
 
 `Native` 是 `Default` 的旧名，保留以免旧代码失效。
+
+## 状态与限制
+
+- 悬停/按下仍由变体三态上色；按下时另有 2% 的瞬时缩放，经过 `MotionFast` 回弹，不改变按钮在布局中的尺寸。
+- 忙碌态的转圈是 `ui.Loop`，在 Reduce Motion 下改为静止图标（框架的 `Loop` 自身不会停）；忙碌时按钮禁用并停止点击。
+- 焦点环只改颜色与偏移，不关闭框架自带的环；主题未给 `Focus` 时用 `Accent`，避免出现透明环。
 
 用法：
 

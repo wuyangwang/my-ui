@@ -24,12 +24,16 @@ const (
 //
 // Text is the finished reply. Stream, when set, is read once per frame for a
 // reply still being written; app code swaps it for Text when the reply is
-// done. Pending draws a spinner in place of an empty body.
+// done. Pending draws a spinner in place of an empty body. A System note is
+// a value label: one line with a full-value tip; reply bodies keep every
+// line of the Markdown source.
 type ChatMessage struct {
-	ID      string
-	Role    Role
-	Text    string
-	Stream  func() string
+	ID     string
+	Role   Role
+	Text   string
+	Stream func() string
+	// Time is a short value label under the body: one line with a tip
+	// when it does not fit.
 	Time    string
 	Pending bool
 }
@@ -54,6 +58,7 @@ type ChatListOptions struct {
 	// spec's known limits).
 	OnEndReached func(last int)
 	// EmptyText is shown instead of the list when there are no messages.
+	// A long hint gets an ellipsis and a full-value tip.
 	EmptyText string
 	// UserName and AgentName name the avatars; the frame's locale supplies
 	// them when empty.
@@ -118,7 +123,7 @@ func NewChatList(c *ui.Context, messages []ChatMessage, state *ui.ListState, o C
 		if len(messages) == 0 {
 			if *l.empty != "" {
 				ui.Row(c).Grow(1).Center().Children(func() {
-					ui.Text(c, *l.empty).FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
+					ValueText(c, *l.empty).FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
 				})
 			}
 			return
@@ -150,7 +155,7 @@ func (l *ChatList) row(c *ui.Context, i int) {
 	switch m.Role {
 	case System:
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-			ui.Text(c, m.Text).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
+			ValueText(c, m.Text).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
 				Padding(t.Space(1), t.Space(2))
 		})
 	case User:
@@ -191,7 +196,7 @@ func (l *ChatList) body(c *ui.Context, m ChatMessage, t *ui.Theme, user bool) {
 			mdpkg.NewMarkdown(c, m.Text)
 		}
 		if l.o.Time && m.Time != "" {
-			ui.Text(c, m.Time).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted)
+			ValueText(c, m.Time).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted)
 		}
 	})
 }

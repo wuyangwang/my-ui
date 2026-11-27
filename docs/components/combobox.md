@@ -31,6 +31,7 @@
 | `Width(w)` | 固定外框宽度；0 则填满父容器 |
 | `Placeholder(s)` / `Label(s)` | 占位文字 / 无障碍名 |
 | `Disabled(on)` | 禁用触发器 |
+| `EditableAfterChoice(on)` | 选中后是否仍可编辑；默认不可编辑（选中值只读） |
 | `Invalid(on)` | 外框取 danger 边框 |
 | `Open()` / `SetOpen(on)` | 查询/设置弹层开关 |
 | `Clearable` 行为 | 由 `ComboOptions.Clearable` 决定；有值时出现清除图标 |
@@ -83,8 +84,16 @@ forms.NewField(c, "语言", &app.lang, func() *forms.ComboBox {
 | 无效（invalid） | 外框取 danger 边框 |
 | 空（empty） | 无匹配时显示 `EmptyText`；`Clearable` 清空后 `Selected()`/`Text()` 都为空 |
 | 加载中（loading） | 不适用：远程搜索由 app 换掉 `Options` 实现，组件不设计时器 |
+| 悬停（hover） | 外框取 `SurfaceHover` 与主题派生边框色，经 `StateTransition` 淡入；已聚焦的框保留自己的边框 |
+| 按下（pressed） | 外框取 `SurfacePressed` |
+| 禁用 | 不响应悬停/输入，外框光标为 `CursorNotAllowed` |
+| 清除图标悬停 | X 字形旋转 90° 并变深，箭头仍在原位时继续按开合角度旋转 |
+| 选中项打勾 | 首次出现时淡入并轻微放大；动画走框架，Reduce Motion 时直达终态 |
+| 长值 | 弹层选项、组名与空文案走 `ValueText`：单行省略号 + 完整值 tooltip |
+| 选中后（chosen） | 触发器变只读：仍显示完整选中标签，但不能再输入；清除后恢复可输入，`EditableAfterChoice(true)` 可保留可编辑 |
 
 **限制**
+- 触发器输入框的文字与占位是 mygo `ComboboxBase` 原生绘制的：本库不改它的裁切/提示，也不给它套 `ValueText`；只有弹层里由本库构建的文字有 tooltip。
 - 弹层内容由 mygo 接管：不能放头部/尾部插槽；空文案是唯一允许的非选项内容。
 - `Chosen()` 是「最后一次选择」，清除后为空；`Selected()` 始终读 `Value`。
 - `Filter` 只决定哪些选项显示，不改变 `Value`；过滤掉已选项后打勾不显示，但值仍在。

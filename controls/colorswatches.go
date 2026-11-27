@@ -12,7 +12,8 @@ type ColorSwatch struct {
 	// Color is the swatch's color. A fully transparent one shows a
 	// checkerboard made from the theme's surface.
 	Color ui.Color
-	// Label names the color for assistive technology.
+	// Label names the color for assistive technology and doubles as
+	// the swatch's tooltip and accessible description.
 	Label string
 }
 
@@ -37,7 +38,8 @@ type ColorSwatches struct {
 }
 
 // NewColorSwatches builds a row of swatches bound to *value. Give every
-// swatch a Label so its color has a name to assistive technology.
+// swatch a Label: it names the color for assistive technology and is
+// shown as the swatch's tooltip on hover or keyboard focus.
 func NewColorSwatches(c *ui.Context, value *ui.Color, swatches ...ColorSwatch) *ColorSwatches {
 	cs := &ColorSwatches{c: c, value: value}
 	cs.Element = ui.RadioGroup(c, func() {
@@ -47,7 +49,10 @@ func NewColorSwatches(c *ui.Context, value *ui.Color, swatches ...ColorSwatch) *
 			b := ui.RadioBase(c.Key(i), value, sw.Color).
 				Center().Shrink(0).Cursor(ui.CursorPointer).Transition(StateTransition())
 			if sw.Label != "" {
-				b = b.Label(sw.Label)
+				// Label names the swatch; Tooltip carries the same
+				// name as its description and shows it on hover,
+				// where a color alone gives the user no clue.
+				b = b.Label(sw.Label).Tooltip(sw.Label)
 			}
 			if sw.Color.A == 0 {
 				b = b.Background(t.Surface).Clip()
@@ -58,10 +63,11 @@ func NewColorSwatches(c *ui.Context, value *ui.Color, swatches ...ColorSwatch) *
 				if sw.Color.A == 0 {
 					checkerboard(c, t, swatchSide(t, cs.size))
 				}
-				if sw.Color == *value {
-					ui.Icon(c, icons.Check()).Size(IconSizeXs, IconSizeXs).
-						TextColor(checkInk(sw.Color, t))
-				}
+				// The check is built on every frame so it fades and
+				// scales as the chosen color moves between swatches.
+				glyph := ui.Icon(c, icons.Check()).Size(IconSizeXs, IconSizeXs).
+					TextColor(checkInk(sw.Color, t))
+				selectedGlyph(c, glyph, sw.Color == *value)
 			})
 			cs.items = append(cs.items, swatchItem{element: b, color: sw.Color})
 		}

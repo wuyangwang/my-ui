@@ -34,3 +34,16 @@ h.TextArea(&app.draft).Outline().Placeholder("写点什么…").
 	Lines(3, 8).
 	OnChanged(func(v string) { app.draftLen = len(v) })
 ```
+
+## 状态与限制
+
+| 状态 | 表现 |
+|---|---|
+| 悬停（hover） | 外框取 `SurfaceHover` 与主题派生边框色，经 `StateTransition` 淡入；聚焦或无效时保留各自边框 |
+| 按下（pressed） | 外框取 `SurfacePressed` |
+| 聚焦（focus） | 焦点环取 `t.Focus`（空则 `t.Accent`）+ `t.FocusRingOffset`；光标取 `t.Accent`、选区取 `t.Selection` |
+| 禁用 | 文本与外框光标为 `CursorNotAllowed`，不显示悬停变色 |
+
+**限制**
+
+- 多行文本由 mygo 的原生编辑器绘制，本库只管外框与文字颜色；它不走 `ValueText`，没有单行省略号与完整值 tooltip。

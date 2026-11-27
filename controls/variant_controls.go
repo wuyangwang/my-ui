@@ -123,11 +123,13 @@ type ColorPicker struct {
 }
 
 // NewColorPicker builds a swatch for *color, with my-ui's border and
-// radius, on the theme's surface.
+// radius, on the theme's surface. The focus ring takes the theme's color
+// so it stays visible on every appearance.
 func NewColorPicker(c *ui.Context, color *ui.Color) *ColorPicker {
 	t := c.Theme()
 	return &ColorPicker{Element: ui.ColorPicker(c, color).
 		Border(1, t.Border).Radius(Radius(t, RadiusMd)).
 		Background(t.Surface).Padding(t.Space(1)).
-		Transition(StateTransition())}
+		Transition(StateTransition()).
+		FocusRingColor(focusRingColor(t)).FocusRingOffset(t.FocusRingOffset)}
 }

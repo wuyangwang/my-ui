@@ -24,7 +24,7 @@ func (i *Icon) Sm() *Icon
 func (i *Icon) Md() *Icon
 func (i *Icon) Lg() *Icon
 func (i *Icon) Label(s string) *Icon      // 无障碍名
-func (i *Icon) Spin() *Icon               // 旋转（ui 的 Loop/Rotate）
+func (i *Icon) Spin() *Icon               // 旋转（ui 的 Loop/Rotate；Reduce Motion 下静止）
 ```
 
 用法：
@@ -32,3 +32,7 @@ func (i *Icon) Spin() *Icon               // 旋转（ui 的 Loop/Rotate）
 ```go
 ctrlpkg.NewIcon(c, icons.Save()).Md().Label("保存")
 ```
+
+## 状态与限制
+
+- `Spin()` 查询 `c.Preferences().ReduceMotion`：桌面要求减少动态时图标停在初始角度，不再调用框架的 `Loop`（`Loop` 自身在 Reduce Motion 下仍会转）。

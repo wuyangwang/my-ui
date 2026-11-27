@@ -24,8 +24,10 @@ const (
 // its data arrives. It is a column of themed surfaces, so nothing flashes
 // when the content swaps in. The last of several lines is 66% of the
 // container's width, following the container instead of a fixed DIP
-// length. Fade and Sweep use Element.Loop, so the desktop's Reduce Motion
-// comes free — there are no timers in the component.
+// length. Fade and Sweep use Element.Loop, which keeps frames coming but
+// does not consult the desktop's Reduce Motion preference: the component
+// checks that preference itself and builds still bars when it is set.
+// There are no timers in the component.
 type Skeleton struct {
 	ui.Element
 	c         *ui.Context
@@ -120,8 +122,14 @@ func (s *Skeleton) build() {
 }
 
 // animate applies the chosen animation to one bar. It builds the bar's
-// children only when needed, so a Static placeholder stays plain.
+// children only when needed, so a Static placeholder stays plain. Loop
+// never asks the desktop about Reduce Motion, so a reduced-motion frame
+// draws a still bar: full opacity for Fade, no travelling highlight for
+// Sweep.
 func (s *Skeleton) animate(bar ui.Element, t *ui.Theme) {
+	if s.c.Preferences().ReduceMotion {
+		return
+	}
 	switch s.animation {
 	case SkeletonFade:
 		// A bounce easing makes the opacity go down and back up in one

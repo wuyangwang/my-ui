@@ -38,6 +38,22 @@ func titleBarTester(t *testing.T, look TitleBarLook, o TitleBarOptions) (*ui.Tes
 	return tt, f
 }
 
+func TestTitleBarControlsDescribeThemselves(t *testing.T) {
+	for _, look := range []TitleBarLook{TitleBarWindows, TitleBarMac} {
+		tt, _ := titleBarTester(t, look, TitleBarOptions{Name: "MyGo App"})
+		tt.Advance(time.Second)
+		for _, name := range []string{"Minimize", "Maximize", "Close"} {
+			info, ok := tt.Access(name)
+			if !ok {
+				t.Fatalf("%v: the %s control is missing", look, name)
+			}
+			if info.Description != name {
+				t.Errorf("%v: %s describes %q, want %q", look, name, info.Description, name)
+			}
+		}
+	}
+}
+
 func TestTitleBarRendersPartsAndClicks(t *testing.T) {
 	tt, f := titleBarTester(t, TitleBarWindows, TitleBarOptions{Name: "MyGo App"})
 

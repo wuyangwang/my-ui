@@ -8,7 +8,8 @@ import (
 
 // AutoComplete is mygo's Autocomplete with my-ui's shared field look.
 // Filtering, suggestion choice and the keyboard stay with mygo;
-// value is the app's pointer.
+// value is the app's pointer. The frame takes the theme's hover surface
+// under the pointer; the text and suggestions keep mygo's own look.
 type AutoComplete struct {
 	ui.Element
 	c       *ui.Context
@@ -55,13 +56,7 @@ func (a *AutoComplete) Width(w float32) *AutoComplete {
 
 func (a *AutoComplete) apply() {
 	t := a.c.Theme()
-	look := FrameLookOf(a.variant, t)
-	if !look.Native {
-		a.Element = a.Element.Background(look.Bg).Border(look.Width, look.Border)
-		if look.HasText {
-			a.Element = a.Element.TextColor(look.Text)
-		}
-	}
+	a.Element = framedLook(t, a.Element, FrameLookOf(a.variant, t))
 	v, h := FramePadding(t, a.size)
 	a.Element = a.Element.Radius(Radius(t, RadiusMd)).Padding(v, h).FontSize(FrameFontSize(t, a.size))
 	if a.width > 0 {

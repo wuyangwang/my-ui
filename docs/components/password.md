@@ -28,6 +28,13 @@ h.PasswordInput(&app.password).Outline().Label("密码").Placeholder("输入密�
 
 ## 状态与限制
 
+| 状态 | 表现 |
+|---|---|
+| 悬停（hover） | 外框取 `SurfaceHover` 与主题派生边框色；显隐按钮的字形悬停转 `Text` |
+| 聚焦（focus） | 焦点环取 `t.Focus`（空则 `t.Accent`），光标取 `t.Accent`、选区取 `t.Selection` |
+| 禁用 | 文本与外框光标为 `CursorNotAllowed`，不显示悬停变色 |
+| 清除按钮 | X 字形悬停时旋转 90° 并变深 |
+
 **限制**
 
-**已知限制**：无——显隐切换保留值与编辑状态。
+- 密码文本由 mygo 原生编辑器绘制，不走 `ValueText`，没有单行省略号与完整值 tooltip；显隐切换保留值与编辑状态。

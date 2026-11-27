@@ -26,3 +26,4 @@
 
 - 默认动画是 Fade（与旧版静态不同）；需要静止请显式 `Static()`。
 - Sweep 的高亮色取 `t.SurfaceHover`，与条形底 `t.Surface` 形成轻微对比。
+- `Element.Loop` 不读取 Reduce Motion：组件自行检查 `c.Preferences().ReduceMotion`，开启减少动态效果时 Fade 保持满不透明度、Sweep 不画移动高亮，均为静止条；无计时器与 goroutine。

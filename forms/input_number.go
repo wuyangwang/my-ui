@@ -7,7 +7,8 @@ import (
 )
 
 // InputNumber edits a float with step buttons, bounded by lo and hi.
-// The value pointer is the app's, as in mygo's NumberInput.
+// The value pointer is the app's, as in mygo's NumberInput. The frame
+// takes the theme's hover surface under the pointer.
 type InputNumber struct {
 	ui.Element
 	c       *ui.Context
@@ -51,13 +52,7 @@ func (n *InputNumber) Width(w float32) *InputNumber {
 
 func (n *InputNumber) apply() {
 	t := n.c.Theme()
-	look := FrameLookOf(n.variant, t)
-	if !look.Native {
-		n.Element = n.Element.Background(look.Bg).Border(look.Width, look.Border)
-		if look.HasText {
-			n.Element = n.Element.TextColor(look.Text)
-		}
-	}
+	n.Element = framedLook(t, n.Element, FrameLookOf(n.variant, t))
 	v, h := FramePadding(t, n.size)
 	n.Element = n.Element.Radius(Radius(t, RadiusMd)).Padding(v, h).FontSize(FrameFontSize(t, n.size))
 	if n.width > 0 {

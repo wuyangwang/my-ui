@@ -48,6 +48,10 @@ type ComboOptions struct {
 //		Options:   []forms.SelectOption{{Label: "English", Value: "en"}},
 //		Clearable: true,
 //	}).Outline().Placeholder("搜索语言…")
+//
+// The frame takes the theme's hover surface while the pointer rests on
+// it, unless the input has the focus. The labels of popup options are
+// single-line values with tooltips carrying the whole label.
 type ComboBox struct {
 	ui.Element // the text input, the control a Field describes
 	c          *ui.Context
@@ -69,6 +73,10 @@ type ComboBox struct {
 	emptyRef   *string
 	filterRef  *func(SelectOption, string) bool
 	onChanged  *func(string)
+	// editableAfterChoice keeps the trigger writable once a value is
+	// chosen. The default is read-only, so a chosen value reads as a
+	// value rather than as a query the app might accidentally edit.
+	editableAfterChoice bool
 }
 
 // pendingChoice is a choice waiting for a registered callback. It lives
@@ -134,14 +142,14 @@ func NewComboBox(c *ui.Context, o ComboOptions) *ComboBox {
 				matched++
 				if o.Group != "" && o.Group != group {
 					group = o.Group
-					ui.Text(c, group).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
+					ValueText(c, group).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
 						Padding(t.Space(1), t.Space(2))
 				}
 				item := b.parts.Item(o.Value)
 				item.Children(func() {
-					ui.Text(c, o.Text())
+					ValueText(c, o.Text()).Grow(1)
 					if o.Value == *b.value {
-						ui.Icon(c, icons.Check()).Size(IconSizeSm, IconSizeSm).TextColor(t.Accent)
+						optionCheck(c, b.root, "combo:"+o.Value, icons.Check(), t)
 					}
 				})
 				if o.Disabled {
@@ -149,7 +157,7 @@ func NewComboBox(c *ui.Context, o ComboOptions) *ComboBox {
 				}
 			}
 			if matched == 0 && *b.emptyRef != "" {
-				ui.Text(c, *b.emptyRef).TextColor(t.TextMuted).
+				ValueText(c, *b.emptyRef).TextColor(t.TextMuted).
 					FontSize(TextSize(t, TextSm)).Padding(t.Space(2))
 			}
 		})
@@ -163,11 +171,12 @@ func NewComboBox(c *ui.Context, o ComboOptions) *ComboBox {
 			return
 		}
 		ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
-			SVG:      icons.X(),
-			Label:    Message(c, "clear"),
-			Size:     16,
-			IconSize: IconSizeXs,
-			OnClick:  b.clear,
+			SVG:         icons.X(),
+			Label:       Message(c, "clear"),
+			Size:        16,
+			IconSize:    IconSizeXs,
+			SpinOnHover: true,
+			OnClick:     b.clear,
 		})
 	})
 
@@ -333,6 +342,16 @@ func (b *ComboBox) Width(w float32) *ComboBox {
 	return b
 }
 
+// EditableAfterChoice keeps the trigger writable after a value is chosen.
+// The default is read-only: choosing a value turns the query into a label,
+// so typing would no longer describe the app's selection. Clearing a value
+// makes the field writable again either way.
+func (b *ComboBox) EditableAfterChoice(on bool) *ComboBox {
+	b.editableAfterChoice = on
+	b.apply()
+	return b
+}
+
 // Placeholder shows s while the trigger's text is empty, and returns the
 // combo box for chaining.
 func (b *ComboBox) Placeholder(s string) *ComboBox {
@@ -408,6 +427,12 @@ func (b *ComboBox) SetOpen(on bool) *ComboBox {
 func (b *ComboBox) Disabled(on bool) *ComboBox {
 	b.disabled = on
 	b.Element = b.Element.Disabled(on)
+	if on {
+		b.root = b.root.Cursor(ui.CursorNotAllowed)
+	} else {
+		b.root = b.root.Cursor(ui.CursorPointer)
+	}
+	b.apply()
 	return b
 }
 
@@ -454,9 +479,16 @@ func (b *ComboBox) apply() {
 	}
 	if !l.Native {
 		v, h := FramePadding(t, b.size)
-		b.root = b.root.Background(l.Bg).Border(l.Width, border).Radius(Radius(t, RadiusMd)).Padding(v, h)
+		// Hover tints the frame, but a focused frame keeps the accent
+		// border the input itself paints: one state at a time.
+		bg, edge := frameHover(t, b.root, l.Bg, border, l.Width)
+		if b.Element.Focused() {
+			bg, edge = l.Bg, border
+		}
+		b.root = b.root.Background(bg).Border(l.Width, edge).Radius(Radius(t, RadiusMd)).Padding(v, h)
 		// The frame owns the border; the input has none of its own.
 		b.Element = b.Element.Background(ui.Transparent).Border(0, ui.Transparent).Padding(0)
+		b.Element = fieldInk(b.Element, t)
 	}
 	switch b.shape {
 	case ShapeRound, ShapeCircle:
@@ -465,6 +497,9 @@ func (b *ComboBox) apply() {
 		b.root = b.root.Radius(Radius(t, RadiusMd))
 	}
 	b.Element = b.Element.FontSize(FrameFontSize(t, b.size))
+	// A chosen value is read by default: the text input keeps showing
+	// the label, but typing cannot silently change the app's value.
+	b.Element = b.Element.ReadOnly(*b.value != "" && !b.editableAfterChoice)
 	if b.width > 0 {
 		b.root = b.root.Width(b.width)
 	} else {

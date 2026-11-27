@@ -30,9 +30,10 @@ const (
 	BadgeProcessing
 )
 
-// badgePulse is the period of the Processing ring. The pulse itself is
-// drawn with Element.Loop — there is no timer in the component, so the
-// desktop's Reduce Motion comes free.
+// badgePulse is the period of the Processing ring. The pulse is drawn with
+// Element.Loop, which keeps frames coming but does not consult the desktop's
+// Reduce Motion preference; the component checks that preference itself and
+// draws a still dot when motion is reduced.
 const badgePulse = 1200 * time.Millisecond
 
 // Badge is a short label in a pill, with variant and size presets, or a
@@ -103,7 +104,7 @@ func NewBadge(c *ui.Context, text string) *Badge {
 // called; a caller that changes text in one frame calls Text instead.
 func (b *Badge) renderText(s string) {
 	b.textSlot.Children(func() {
-		ui.Text(b.c, s)
+		ValueText(b.c, s)
 	})
 }
 
@@ -237,7 +238,7 @@ func (b *Badge) renderCount() {
 		text = strconv.Itoa(b.max) + "+"
 	}
 	b.textSlot.Children(func() {
-		ui.Text(b.c, text)
+		ValueText(b.c, text)
 	})
 }
 
@@ -250,7 +251,8 @@ func (b *Badge) ShowZero(on bool) *Badge {
 
 // Status switches the badge to a status dot and returns it. The dot's
 // color follows s; BadgeProcessing pulses the dot with a ring drawn by
-// Element.Loop, with no timer in the component.
+// Element.Loop. The ring is omitted when the desktop asks for reduced
+// motion; there is no timer in the component.
 func (b *Badge) Status(s BadgeStatus) *Badge {
 	b.status = s
 	b.statusOn = true
@@ -264,7 +266,7 @@ func (b *Badge) Text(s string) *Badge {
 	b.text = s
 	if b.statusOn {
 		b.statusTxt.Children(func() {
-			ui.Text(b.c, s).TextColor(b.c.Theme().Text)
+			ValueText(b.c, s).TextColor(b.c.Theme().Text)
 		})
 	} else {
 		b.countSet = false
@@ -313,12 +315,11 @@ func (b *Badge) apply() {
 	if b.statusOn {
 		col := b.statusColor(b.status)
 		b.dot = b.dot.Background(col)
-		if b.status == BadgeProcessing {
+		b.ring.Hidden(true)
+		if b.status == BadgeProcessing && !b.c.Preferences().ReduceMotion {
 			p := b.dot.Loop("badge-pulse", badgePulse, ui.EaseOut)
 			scale := 1 + 1.4*p
 			b.ring = b.ring.Border(1, col).Scale(scale, scale).Opacity(1 - p).Hidden(false)
-		} else {
-			b.ring.Hidden(true)
 		}
 		return
 	}
@@ -353,10 +354,11 @@ func (b *Badge) apply() {
 func (b *Badge) Closable(closed *bool) *Badge {
 	b.pill.Children(func() {
 		close := ctrlpkg.NewIconAction(b.c, ctrlpkg.IconActionOptions{
-			SVG:      icons.X(),
-			Label:    Message(b.c, "close"),
-			Size:     16,
-			IconSize: IconSizeXs,
+			SVG:         icons.X(),
+			Label:       Message(b.c, "close"),
+			Size:        16,
+			IconSize:    IconSizeXs,
+			SpinOnHover: true,
 			OnClick: func() {
 				if closed != nil {
 					*closed = true

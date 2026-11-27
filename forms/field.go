@@ -16,6 +16,10 @@ import (
 // The type parameter is the widget that wraps the field, so that the
 // presets return that widget and the chain goes on: an Input's chain
 // ends in *Input, a TextArea's in *TextArea.
+//
+// The frame takes the theme's hover surface under the pointer, and the
+// text takes the theme's focus ring, caret and selection colors. Every
+// color is read from c.Theme() on the frame being built.
 type Frame[T any] struct {
 	ui.Element
 	Self     T
@@ -222,6 +226,14 @@ func (f *Frame[T]) ReadOnly(on bool) T {
 // Disabled takes the field out of use and returns it, for chaining.
 func (f *Frame[T]) Disabled(on bool) T {
 	f.Inner = f.Inner.Disabled(on)
+	if on {
+		f.Inner = f.Inner.Cursor(ui.CursorNotAllowed)
+		f.frame = f.frame.Cursor(ui.CursorNotAllowed)
+	} else {
+		f.Inner = f.Inner.Cursor(ui.CursorText)
+		f.frame = f.frame.Cursor(ui.CursorDefault)
+	}
+	f.apply()
 	return f.Self
 }
 
@@ -282,10 +294,11 @@ func (f *Frame[T]) Clearable() T {
 		// The shared icon button carries the field's clear affordance:
 		// the same glyph size and hover states as every other one.
 		ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
-			SVG:      icons.X(),
-			Label:    Message(c, "clear"),
-			Size:     d,
-			IconSize: IconSizeXs,
+			SVG:         icons.X(),
+			Label:       Message(c, "clear"),
+			Size:        d,
+			IconSize:    IconSizeXs,
+			SpinOnHover: true,
 			OnClick: func() {
 				*f.value = ""
 				f.cleared = true
@@ -366,15 +379,23 @@ func (f *Frame[T]) apply() {
 		f.frame = f.frame.Background(ui.Transparent).Border(0, ui.Transparent).Padding(0)
 	} else {
 		border := l.Border
+		focused := f.Inner.Focused()
 		switch {
 		case f.invalid:
 			border = t.Danger
-		case f.Inner.Focused():
+		case focused:
 			// The focused field takes the accent color of its border,
 			// which the frame fades into.
 			border = t.Accent
 		}
-		f.frame = f.frame.Background(l.Bg).Border(l.Width, border)
+		bg := l.Bg
+		// Hover is a state of the frame: an invalid or focused field
+		// keeps its own border, every other one takes the hover surface
+		// and a shaded border from the theme of this frame.
+		if !f.invalid && !focused {
+			bg, border = frameHover(t, f.frame, l.Bg, border, l.Width)
+		}
+		f.frame = f.frame.Background(bg).Border(l.Width, border)
 		f.frame = f.frame.Padding(f.padding())
 		// The text has no border of its own: the frame has it.
 		f.Inner = f.Inner.Background(ui.Transparent).Border(0, ui.Transparent).Padding(0)
@@ -383,7 +404,7 @@ func (f *Frame[T]) apply() {
 	if l.HasText {
 		f.Inner = f.Inner.TextColor(l.Text)
 	}
-	f.Inner = f.Inner.FontSize(f.fontSize())
+	f.Inner = fieldInk(f.Inner, t).FontSize(f.fontSize())
 }
 
 // radius is the corner radius of the frame of the field, on its shape.

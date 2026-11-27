@@ -87,18 +87,23 @@ func NewHighlighter(c *ui.Context, src string, o HighlighterOptions) ui.Element 
 		root.Children(func() {
 			head := ui.Row(c).AlignItems(ui.Center).Gap(t.Space(1)).
 				Padding(t.Space(1)).AlignSelf(ui.Stretch)
-			chevron := icons.ChevronDown()
-			if !*open {
-				chevron = icons.ChevronRight()
-			}
 			head.Children(func() {
-				ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
-					SVG: chevron, IconSize: IconSizeXs,
+				// One glyph for both directions: the same ChevronDown turns
+				// half a circle through a framework animation. AnimateTo
+				// obeys Reduce Motion, so the arrow arrives at once there.
+				chevron := ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
+					SVG: icons.ChevronDown(), IconSize: IconSizeXs,
 					Label: "Toggle code",
 					OnClick: func() {
 						*open = !*open
 					},
 				})
+				target := float32(0)
+				if *open {
+					target = 1
+				}
+				chevron.Rotate(180 * chevron.AnimateTo("code-chev", target,
+					ui.Animation{Duration: MotionNormal}))
 				if name != "" {
 					ui.Text(c, name).FontSize(TextSize(t, TextSm)).TextColor(t.Text)
 				}

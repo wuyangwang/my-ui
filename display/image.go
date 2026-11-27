@@ -3,6 +3,7 @@ package display
 import (
 	"github.com/egoist/mygo/ui"
 	. "github.com/wuyangwang/my-ui"
+	ctrlpkg "github.com/wuyangwang/my-ui/controls"
 	"github.com/wuyangwang/my-ui/icons"
 )
 
@@ -22,6 +23,9 @@ type ImageOptions struct {
 	Failed bool
 	// NoPreview keeps a click from opening the picture in a preview.
 	NoPreview bool
+	// ShowClose hides the preview's corner close button when false. A nil
+	// value keeps it on.
+	ShowClose *bool
 	// Alt names the picture for assistive technology.
 	Alt string
 	// Actions builds buttons at the top right, shown while the pointer is
@@ -115,8 +119,20 @@ func NewImage(c *ui.Context, src ui.ImageSource, o ImageOptions) ui.Element {
 			backdrop.Background(previewScrim(pt))
 			panel.Background(pt.Background).Border(1, pt.Border).
 				Radius(Radius(pt, RadiusXl)).
-				Padding(pt.Space(3)).MaxWidth(pt.Space(160))
-			ui.Image(c, src).Fit(ui.Contain).MaxWidthPercent(100).MaxHeight(pt.Space(140))
+				Padding(pt.Space(3)).MaxWidth(pt.Space(160)).
+				Transition(StateTransition())
+			OverlayEnter(c, panel, "image-preview-enter")
+			panel.Children(func() {
+				ui.Image(c, src).Fit(ui.Contain).MaxWidthPercent(100).MaxHeight(pt.Space(140))
+				if o.ShowClose == nil || *o.ShowClose {
+					ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
+						SVG:         icons.X(),
+						Label:       Message(c, "close"),
+						SpinOnHover: true,
+						OnClick:     func() { *open = false },
+					}).Absolute().Top(pt.Space(1)).Right(pt.Space(1))
+				}
+			})
 		})
 		// DialogBase clears the flag on Escape or a backdrop click; the
 		// callback runs on the frame the flag turns false.

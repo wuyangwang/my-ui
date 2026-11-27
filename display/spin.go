@@ -27,9 +27,11 @@ const (
 
 // Spin is a loading indicator: a turning loader, a percent ring, or a
 // node network, with an optional tip and an optional dimmed overlay over
-// content. All motion uses Element.Loop, so the desktop's Reduce Motion
-// comes free — there are no timers in the component. It is a RoleStatus,
-// so a screen reader announces it as advisory information.
+// content. Motion uses Element.Loop, which keeps frames coming but does
+// not consult the desktop's Reduce Motion preference: the component
+// checks it and holds the loader and the network still when it is set.
+// There are no timers in the component. It is a RoleStatus, so a screen
+// reader announces it as advisory information.
 type Spin struct {
 	ui.Element
 	c *ui.Context
@@ -163,8 +165,13 @@ func (s *Spin) SpinContent(content func(), spinning *bool) *Spin {
 
 func (s *Spin) apply() {
 	d := s.glyphSize()
-	// Read the animation in the build phase, not from inside Draw.
-	s.networkPhase = float64(s.networks[0].Loop("spin-network", 20*time.Second, ui.Linear))
+	// Read the animation in the build phase, not from inside Draw. Loop
+	// ignores Reduce Motion, so hold a static phase when it is asked for.
+	if s.c.Preferences().ReduceMotion {
+		s.networkPhase = 0
+	} else {
+		s.networkPhase = float64(s.networks[0].Loop("spin-network", 20*time.Second, ui.Linear))
+	}
 	for i := range s.loaders {
 		s.loaders[i].Size(d, d)
 		s.rings[i].Size(d, d)
@@ -242,7 +249,8 @@ func (s *Spin) paintRing(pt *ui.Painter, r ui.Rect) {
 }
 
 // paintNetwork draws three columns of nodes joined by lines. Nodes pulse
-// in sequence; the period comes from Loop, not from a timer.
+// in sequence; the phase comes from Loop in the build phase, not from a
+// timer. Under Reduce Motion the phase is held at a still frame.
 func (s *Spin) paintNetwork(pt *ui.Painter, r ui.Rect, idx int) {
 	phase := s.networkPhase
 	col := s.ink()

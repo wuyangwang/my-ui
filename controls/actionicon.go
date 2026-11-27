@@ -37,12 +37,16 @@ type ActionIcon struct {
 }
 
 // NewActionIcon builds an icon-only button named title for assistive
-// technology. Clicked() reports a click as on any button.
+// technology. Clicked() reports a click as on any button. Its focus ring
+// comes from the theme, and a press shrinks the glyph a little without
+// moving the box in the layout.
 func NewActionIcon(c *ui.Context, svg *ui.SVG, title string) *ActionIcon {
 	a := &ActionIcon{c: c}
+	t := c.Theme()
 	a.Element = ui.Box(c).AlignItems(ui.Center).Justify(ui.Center).
 		Role(ui.RoleButton).TabStop(true).Cursor(ui.CursorPointer).
-		Label(title).Unselectable().Transition(StateTransition())
+		Label(title).Unselectable().Transition(StateTransition()).
+		FocusRingColor(focusRingColor(t)).FocusRingOffset(t.FocusRingOffset)
 	a.Element.Children(func() {
 		a.glyph = ui.Icon(c, svg)
 	})
@@ -116,11 +120,27 @@ func (a *ActionIcon) Label(s string) *ActionIcon {
 	return a
 }
 
+// Disabled takes the icon out of use and returns it, for chaining. A
+// disabled icon shows the not-allowed cursor and takes no hover or press;
+// its colors stay at rest. The method re-applies the look on this frame,
+// so it may be chained after a preset or called on its own.
+func (a *ActionIcon) Disabled(disabled bool) *ActionIcon {
+	a.Element = a.Element.Disabled(disabled)
+	a.apply()
+	return a
+}
+
 // apply paints the surface and the glyph on this frame's theme.
 func (a *ActionIcon) apply() {
 	t := a.c.Theme()
 	box, glyph := actionIconMetrics(a.size)
-	a.Element = a.Element.Size(box, box)
+	// A disabled icon shows the "not allowed" cursor and takes no
+	// hover or press, so it never paints a state it cannot act on.
+	cursor := ui.CursorPointer
+	if a.Element.IsDisabled() {
+		cursor = ui.CursorNotAllowed
+	}
+	a.Element = a.Element.Cursor(cursor).Size(box, box)
 	switch a.shape {
 	case ShapeRound, ShapeCircle:
 		a.Element = a.Element.Radius(1000)
@@ -171,7 +191,16 @@ func (a *ActionIcon) apply() {
 	} else if hovered || pressed {
 		ink = t.Text
 	}
-	a.glyph = a.glyph.Size(glyph, glyph).TextColor(ink)
+	// The press shrinks the glyph to 92% and returns it as the pointer
+	// lifts. Like the ink, it is a visual change only: the box keeps
+	// its size in the layout. Reduce Motion settles it at once.
+	press := float32(0)
+	if pressed {
+		press = 1
+	}
+	p := a.Element.AnimateTo("action-icon-press", press, ui.Animation{Duration: MotionFast})
+	scale := 1 - 0.08*p
+	a.glyph = a.glyph.Size(glyph, glyph).TextColor(ink).Scale(scale, scale)
 }
 
 // actionIconMetrics is the box side and the glyph size of a shared size.

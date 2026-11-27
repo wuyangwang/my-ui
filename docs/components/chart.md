@@ -26,6 +26,11 @@
 | `func Area(c *ui.Context, values []float64, o Options) ui.Element` | 带插值与选中的面积图 |
 | `func Pie(c *ui.Context, values []float64, o Options) ui.Element` | 带标签与高度的饼图 |
 
+## 状态与限制
+
+- **状态**：饼图图例的每一行文字走 `myui.ValueText`——图例列很窄时单行省略，完整标签通过 tooltip 显示；颜色块仍取当帧主题色板。
+- **限制**：柱状图的 bar 与折线/面积图的 point 保留原有 tooltip（显示「标签: 值」），它们不是值文本；选中态与无障碍描述仍由 mygo 的 chart 原语提供。
+
 用法：
 
 ```go

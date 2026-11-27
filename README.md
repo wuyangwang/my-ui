@@ -104,7 +104,7 @@ go run ./examples/showcase
 
 ## 版本约定
 
-当前版本 **my-ui v0.8.1**（`myui.Version`，git tag `v0.8.1`）。锁定 mygo **v0.10.0**（`go.mod`）；my-ui 与 mygo 各自独立编号，发布用 git tag 标记。
+当前版本 **my-ui v0.9.0**（`myui.Version`，git tag `v0.9.0`）。锁定 mygo **v0.10.0**（`go.mod`）；my-ui 与 mygo 各自独立编号，发布用 git tag 标记。
 
 ## 许可
 

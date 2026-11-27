@@ -32,3 +32,36 @@ func TestCommandPaletteFiltersAndRuns(t *testing.T) {
 		t.Error("choosing a command did not close the palette")
 	}
 }
+
+func TestCommandPaletteCloseButtonAndOptOut(t *testing.T) {
+	for _, show := range []bool{true, false} {
+		open, query := true, ""
+		view := func(c *ui.Context) {
+			Apply(c, Options{Appearance: AppearanceLight})
+			var opts []CommandPaletteOptions
+			if !show {
+				hide := false
+				opts = append(opts, CommandPaletteOptions{ShowClose: &hide})
+			}
+			NewCommandPalette(c, &open, &query, []Command{{Label: "新建文件"}}, opts...)
+		}
+		tt := ui.NewTester(view, 640, 480)
+		tt.Advance(time.Second)
+		close, ok := tt.Access("Close")
+		if show && !ok {
+			t.Fatal("the palette has no close button")
+		}
+		if !show {
+			if ok {
+				t.Fatal("the close button survived the opt-out")
+			}
+			continue
+		}
+		b := close.Bounds
+		tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		tt.Advance(time.Second)
+		if open {
+			t.Error("the close button did not close the palette")
+		}
+	}
+}

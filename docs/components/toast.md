@@ -57,7 +57,13 @@ s.notifier.Show(overlaypkg.ToastOptions{
 
 ## 状态与限制
 
+**状态**
+
+- 标题用根包 `ValueText`：单行省略，悬停或聚焦时用 tooltip 显示完整标题；`Description` 是正文，保持多行。
+- 关闭图标是 `controls.NewIconAction`：悬停/聚焦时旋转 90°、墨色渐变，按下走 `CloseToast`，保留 `OnClose` 回调。
+
 **限制**
 
 - 一次最多三条（框架限制）；堆叠不做位移动画。
 - toast 内容只能是标题、描述、动作与关闭（框架部件就这些）。
+- Toast 不是面板式对话框：关闭图标固定存在，没有 `ShowClose` 之类的隐藏选项。

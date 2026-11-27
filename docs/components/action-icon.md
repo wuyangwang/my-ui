@@ -24,9 +24,17 @@ Filled 用 `t.Surface`，Outlined 用 `t.Background` + 1px `t.Border`。悬停�
 | `Active(on bool)` | 保持悬停底，用于已切换或已展开状态 |
 | `Danger(on bool)` | 图标用危险色 |
 | `Label(s string)` | 无障碍名 |
+| `Disabled(on bool)` | 禁用/启用，重画当帧外观：禁用时光标为 `CursorNotAllowed`，不进入 hover/press |
 | `Clicked()` | 沿用 `ui.Element` 的点击事件 |
+| 焦点环 | 框架自带的环保留，颜色取当帧 `t.Focus`（为空时回退 `t.Accent`），偏移取 `t.FocusRingOffset` |
+| 按下反馈 | 字形缩到 92% 再弹回，`AnimateTo` + `MotionFast`，方框尺寸不变 |
+| 禁用光标 | 禁用时 `CursorNotAllowed`，不进入 hover/press 着色 |
+| `NewIconAction(c, IconActionOptions) ui.Element` | 纯字形按钮：`SVG`、`Label`、`OnClick`、`Danger`、`Size`/`IconSize` |
+| `IconActionOptions.SpinOnHover` | 悬停或键盘聚焦时字形转 90° 并微微放大；关闭/清除类图标用 |
 
-## 限制
+## 状态与限制
 
 - 不自带 tooltip；需要提示时用 `overlays.NewTooltip(c, icon.Element, "…")`。
 - 尺寸档决定方框与字形，字形取共享图标尺寸，不提供任意 DIP 字形。
+- 按下只缩字形不改布局；Reduce Motion 下缩放立刻到目标值，不请求动画帧。
+- `SpinOnHover` 的 90° 旋转同样走 `AnimateTo`，Reduce Motion 下直接停在目标角度。

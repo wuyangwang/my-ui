@@ -47,3 +47,17 @@ h.Input(&app.email).Outline().Placeholder("邮箱").
 h.Input(&app.query).Outline().PrefixIcon(icons.Search()).
 	Placeholder("搜索").Clearable()
 ```
+
+## 状态与限制
+
+| 状态 | 表现 |
+|---|---|
+| 悬停（hover） | 外框取 `SurfaceHover` 与主题派生边框色，经 `StateTransition` 淡入；聚焦或无效时保留各自边框 |
+| 按下（pressed） | 外框取 `SurfacePressed` |
+| 聚焦（focus） | 焦点环取 `t.Focus`（空则退回 `t.Accent`）+ `t.FocusRingOffset`；光标取 `t.Accent`、选区取 `t.Selection` |
+| 禁用 | 文本与外框光标为 `CursorNotAllowed`，不显示悬停变色 |
+| 清除按钮 | X 字形悬停时旋转 90° 并变深，只改字形颜色 |
+
+**限制**
+
+- 输入文本由 mygo 的原生编辑器绘制，本库只管外框、焦点环、光标与选区颜色；它不走 `ValueText`，因此没有单行省略号与完整值 tooltip。

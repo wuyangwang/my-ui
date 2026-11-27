@@ -7,7 +7,8 @@ import (
 )
 
 // ReasoningOptions configures NewReasoning. Every value is a pointer the
-// app owns; a nil pointer leaves that control out of the panel.
+// app owns; a nil pointer leaves that control out of the panel. Captions are
+// value labels: a long one shows an ellipsis and a full-value tip.
 type ReasoningOptions struct {
 	// Effort is the index of the chosen level in Levels.
 	Effort *int
@@ -88,7 +89,7 @@ func NewReasoning(c *ui.Context, o ReasoningOptions) *Reasoning {
 func reasoningRow(c *ui.Context, t *ui.Theme, label string, build func()) ui.Element {
 	row := ui.Column(c).Gap(t.Space(1))
 	row.Children(func() {
-		ui.Text(c, label).FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
+		ValueText(c, label).FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
 		build()
 	})
 	return row

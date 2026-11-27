@@ -57,3 +57,41 @@ func TestImagePreview(t *testing.T) {
 		t.Fatal("no frame drawn after preview")
 	}
 }
+
+func TestImagePreviewCloseButtonAndOptOut(t *testing.T) {
+	for _, show := range []bool{true, false} {
+		src := imageTestSource()
+		closed := false
+		view := func(c *ui.Context) {
+			Apply(c, Options{Appearance: AppearanceLight})
+			o := ImageOptions{Size: 64, Alt: "open me", OnClose: func() { closed = true }}
+			if !show {
+				hide := false
+				o.ShowClose = &hide
+			}
+			NewImage(c, src, o)
+		}
+		tt := ui.NewTester(view, 200, 140)
+		tt.Advance(time.Second)
+		if err := tt.Click("open me"); err != nil {
+			t.Fatalf("click: %v", err)
+		}
+		tt.Advance(time.Second)
+		close, ok := tt.Access("Close")
+		if show && !ok {
+			t.Fatal("the preview has no close button")
+		}
+		if !show {
+			if ok {
+				t.Fatal("the close button survived the opt-out")
+			}
+			continue
+		}
+		b := close.Bounds
+		tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		tt.Advance(time.Second)
+		if !closed {
+			t.Error("the close button did not close the preview")
+		}
+	}
+}

@@ -9,8 +9,10 @@ import (
 )
 
 // Calendar is MyGo's month view on my-ui's card-like surface: a
-// hairline border, the theme's xl radius and a soft inset. The chosen
-// date stays the app's pointer, and mygo still marks today.
+// hairline border, the theme's xl radius and a soft inset. The card
+// fills with the theme's hover surface under the pointer; the day cells
+// keep mygo's own look. The chosen date stays the app's pointer, and
+// mygo still marks today.
 type Calendar struct {
 	ui.Element
 }
@@ -18,13 +20,16 @@ type Calendar struct {
 // NewCalendar builds a calendar editing *date.
 func NewCalendar(c *ui.Context, date *time.Time) *Calendar {
 	t := c.Theme()
-	return &Calendar{Element: ui.Calendar(c, date).
-		Background(t.Background).Border(1, t.Border).
-		Radius(Radius(t, RadiusXl)).Padding(t.Space(2)).
-		Transition(StateTransition())}
+	cal := ui.Calendar(c, date).Transition(StateTransition())
+	// The card takes the theme's hover surface and a shaded border while
+	// the pointer rests on it; the day cells stay mygo's own.
+	bg, border := frameHover(t, cal, t.Background, t.Border, 1)
+	return &Calendar{Element: cal.Background(bg).Border(1, border).
+		Radius(Radius(t, RadiusXl)).Padding(t.Space(2))}
 }
 
-// TimeInput edits a time with the same field look as DatePicker.
+// TimeInput edits a time with the same field look as DatePicker: the
+// frame takes the theme's hover surface, while the editor stays mygo's.
 type TimeInput struct {
 	ui.Element
 	c       *ui.Context
@@ -64,13 +69,7 @@ func (t *TimeInput) Width(w float32) *TimeInput {
 
 func (t *TimeInput) apply() {
 	th := t.c.Theme()
-	look := FrameLookOf(t.variant, th)
-	if !look.Native {
-		t.Element = t.Element.Background(look.Bg).Border(look.Width, look.Border)
-		if look.HasText {
-			t.Element = t.Element.TextColor(look.Text)
-		}
-	}
+	t.Element = framedLook(th, t.Element, FrameLookOf(t.variant, th))
 	v, h := FramePadding(th, t.size)
 	t.Element = t.Element.Radius(Radius(th, RadiusMd)).
 		Padding(v, h).FontSize(FrameFontSize(th, t.size))
@@ -81,7 +80,9 @@ func (t *TimeInput) apply() {
 	}
 }
 
-// EditableText is text renamed in place, on a subtle field face.
+// EditableText is text renamed in place, on a subtle field face that
+// fills with the theme's hover surface under the pointer. The editor
+// inside it stays mygo's.
 type EditableText struct {
 	ui.Element
 }
@@ -89,8 +90,11 @@ type EditableText struct {
 // NewEditableText builds an in-place editor for *value.
 func NewEditableText(c *ui.Context, value *string) *EditableText {
 	t := c.Theme()
-	return &EditableText{Element: ui.EditableText(c, value).
-		Background(t.Background).Border(1, t.Border).
+	ed := ui.EditableText(c, value).Transition(StateTransition())
+	// The card is ours; the editor and its selection inside it are mygo's
+	// and keep their own look.
+	bg, border := frameHover(t, ed, t.Background, t.Border, 1)
+	return &EditableText{Element: ed.Background(bg).Border(1, border).
 		Radius(Radius(t, RadiusMd)).Padding(t.Space(1), t.Space(2)).
-		FontWeight(500).Transition(StateTransition())}
+		FontWeight(500)}
 }

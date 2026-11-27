@@ -50,12 +50,16 @@ func (r *Radio[T]) applyLook() {
 		border, fill = t.Danger, t.Danger
 	}
 	r.dot.Size(d, d).Radius(d/2).Border(1, border)
-	if r.selected != nil && *r.selected == r.value {
+	selected := r.selected != nil && *r.selected == r.value
+	if selected {
 		r.dot.Border(1, fill)
-		r.dot.Children(func() {
-			ui.Box(r.c).Size(d-8, d-8).Radius((d - 8) / 2).Background(fill)
-		})
 	}
+	// The dot is built on every frame, even while invisible, so it can
+	// fade and scale when the choice moves to another radio.
+	r.dot.Children(func() {
+		glyph := ui.Box(r.c).Size(d-8, d-8).Radius((d - 8) / 2).Background(fill)
+		selectedGlyph(r.c, glyph, selected)
+	})
 }
 
 // dotSize is the size of the circle in DIPs.

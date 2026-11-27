@@ -32,10 +32,15 @@ type BurgerProps struct {
 	// panel under the header.
 	Fullscreen bool
 	// HeaderHeight is the gap under the header for the dropped panel;
-	// zero uses the theme's Space(16).
+	// zero uses the theme's Space(2), so the rows stay close to the
+	// trigger. Set it larger when the panel must clear a tall header.
 	HeaderHeight float32
 	// Footer builds a row at the foot of the menu, as a sign-in button.
 	Footer func()
+	// ShowClose hides the fullscreen panel's corner close button when
+	// false. A nil value keeps it on. The dropped panel has no close
+	// button: a press outside closes it.
+	ShowClose *bool
 }
 
 // Burger is a header's menu button that opens a panel of rows. It is
@@ -64,6 +69,7 @@ func NewBurger(c *ui.Context, open *bool, p BurgerProps) *Burger {
 	}
 	trigger := controls.NewIconAction(c, controls.IconActionOptions{
 		SVG: glyph, Label: Message(c, "menu"), Size: t.Space(8),
+		SpinOnHover: true,
 	})
 	if trigger.Clicked() {
 		*open = !*open
@@ -94,7 +100,7 @@ func NewBurger(c *ui.Context, open *bool, p BurgerProps) *Burger {
 	}
 	gap := p.HeaderHeight
 	if gap == 0 {
-		gap = t.Space(16)
+		gap = t.Space(2)
 	}
 	panel := ui.PopoverBase(c, trigger, open, func(panel ui.Element) {
 		panel.Background(t.Background).Border(1, t.Border).
@@ -143,7 +149,7 @@ func rows(c *ui.Context, p BurgerProps, choose func(string), large bool) {
 			if large {
 				font = TextSize(t, TextLg)
 			}
-			ui.Text(c, it.Label).FontSize(font)
+			ValueText(c, it.Label).FontSize(font)
 		})
 		if row.Clicked() {
 			choose(it.Key)
@@ -164,11 +170,14 @@ func fullRows(c *ui.Context, open *bool, p BurgerProps, choose func(string)) {
 	head := ui.Row(c).FillWidth().Height(t.Space(14)).
 		AlignItems(ui.Center).Justify(ui.End).Padding(0, t.Space(6))
 	head.Children(func() {
-		close := controls.NewIconAction(c, controls.IconActionOptions{
-			SVG: icons.X(), Label: Message(c, "close"), Size: t.Space(10),
-		})
-		if close.Clicked() && open != nil {
-			*open = false
+		if p.ShowClose == nil || *p.ShowClose {
+			close := controls.NewIconAction(c, controls.IconActionOptions{
+				SVG: icons.X(), Label: Message(c, "close"), Size: t.Space(10),
+				SpinOnHover: true,
+			})
+			if close.Clicked() && open != nil {
+				*open = false
+			}
 		}
 	})
 	list := ui.Column(c).Grow(1).Justify(ui.Center).

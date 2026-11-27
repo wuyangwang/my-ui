@@ -34,7 +34,8 @@ type GuideCardOptions struct {
 // good. It is styled as a shadcn Card: a flat theme surface (or a bordered
 // background), Radius(t, RadiusXl) corners and an optional soft shadow.
 // No gradient is used; the fill, border, radius and shadow all come from
-// c.Theme() on this frame.
+// c.Theme() on this frame. Title is a value: it elides on overflow with a
+// tooltip carrying the whole line; Desc stays multi-line prose.
 func NewGuideCard(c *ui.Context, o GuideCardOptions) ui.Element {
 	t := c.Theme()
 	root := ui.Column(c).Radius(Radius(t, RadiusXl)).Clip()
@@ -74,7 +75,7 @@ func NewGuideCard(c *ui.Context, o GuideCardOptions) ui.Element {
 		}
 		ui.Column(c).Padding(t.Space(4)).Gap(t.Space(2)).Children(func() {
 			if o.Title != "" {
-				ui.Text(c, o.Title).FontSize(TextSize(t, TextLg)).FontWeight(700)
+				ValueText(c, o.Title).FontSize(TextSize(t, TextLg)).FontWeight(700)
 			}
 			if o.Desc != "" {
 				ui.Text(c, o.Desc).FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)
@@ -82,7 +83,7 @@ func NewGuideCard(c *ui.Context, o GuideCardOptions) ui.Element {
 		})
 		if !o.NoClose {
 			ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
-				SVG: icons.X(), Label: "Close", Danger: true,
+				SVG: icons.X(), Label: "Close", Danger: true, SpinOnHover: true,
 				OnClick: func() {
 					*closed = true
 					if o.OnClose != nil {

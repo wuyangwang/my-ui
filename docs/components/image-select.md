@@ -14,6 +14,14 @@
 
 ## 状态与限制
 
+| 状态 | 表现 |
+|---|---|
+| 默认 | 卡片取 `Surface` 与主题边框 |
+| 悬停（hover） | 未选中卡片边框取 `TextMuted`，卡片底色取 `SurfaceHover`，经 `StateTransition` 淡入 |
+| 按下（pressed） | 卡片底色取 `SurfacePressed` |
+| 选中 | 卡片取 `Accent` 环；悬停/按下时环转 `Text` |
+| 长标签 | 图片下的文字走 `ValueText`：单行省略号 + 完整标签 tooltip |
+
 **限制**
 
 - 图片比例固定为 16:9（`AspectRatio`）；不同比例的预览需 app 自己裁图。

@@ -7,7 +7,8 @@ import (
 )
 
 // DecimalInput edits an exact decimal string; mygo owns the arithmetic
-// and stepping, the library owns the field look.
+// and stepping, the library owns the field look. The frame takes the
+// theme's hover surface under the pointer.
 type DecimalInput struct {
 	ui.Element
 	c       *ui.Context
@@ -48,13 +49,7 @@ func (d *DecimalInput) Width(w float32) *DecimalInput {
 
 func (d *DecimalInput) apply() {
 	t := d.c.Theme()
-	look := FrameLookOf(d.variant, t)
-	if !look.Native {
-		d.Element = d.Element.Background(look.Bg).Border(look.Width, look.Border)
-		if look.HasText {
-			d.Element = d.Element.TextColor(look.Text)
-		}
-	}
+	d.Element = framedLook(t, d.Element, FrameLookOf(d.variant, t))
 	v, h := FramePadding(t, d.size)
 	d.Element = d.Element.Radius(Radius(t, RadiusMd)).
 		Padding(v, h).FontSize(FrameFontSize(t, d.size))

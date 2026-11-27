@@ -2,7 +2,7 @@
 
 > 位置：组件在 [`display/`](../../display) 子包；主题/tokens 仍在根包 `myui`。
 
-提供 Type/Variant 正交、NoIcon、Selectable。
+提供 Type/Variant 正交、NoIcon、Selectable。标题走 `myui.ValueText`：过长时单行省略并带完整标题 tooltip；描述仍是多行正文，不截断。
 
 ## API 契约（逐 prop）
 
@@ -50,3 +50,5 @@ display.NewAlert(c, "出错了").
 - 关闭按钮由库提供；隐藏由 app 的 flag 驱动（下一帧重建时生效）。
 - 一次只显示一条，多条自行排布。
 - 默认图标按类型在构造时绑定；运行时反复改 `Type` 而不调 `Icon` 时图标随当前类型切换（五个槽同时存在、切换显隐）。
+- 标题是值文本（`ValueText`），溢出省略并附完整值 tooltip；描述保持多行，不参与截断。
+- 关闭图标是 `controls.NewIconAction`，启用 `SpinOnHover`：悬停/聚焦只转动字形并改变墨色。

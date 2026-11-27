@@ -183,7 +183,9 @@ func Pie(c *ui.Context, values []float64, o Options) ui.Element {
 				row.Children(func() {
 					ui.Box(c).Size(t.Space(3), t.Space(3)).
 						Radius(myui.Radius(t, myui.RadiusSm)).Background(p.Color(i))
-					ui.Text(c, labels[i]+": "+format(v)).
+					// A legend entry is a value: elide it when the column is
+					// narrow and let the tooltip carry the whole label.
+					myui.ValueText(c, labels[i]+": "+format(v)).
 						FontSize(myui.TextSize(t, myui.TextSm))
 				})
 			}

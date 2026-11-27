@@ -42,6 +42,17 @@ func (s *showcase) selectPage(c *ui.Context, t *ui.Theme) {
 		})
 	})
 
+	s.sectionNote(c, t, "长值", "选中的值只占一行，放不下时省略；悬停或聚焦可读完整内容", func() {
+		s.card(c, t, func() {
+			ui.Column(c).Gap(t.Space(2)).Children(func() {
+				formspkg.NewSelect(c.Key("sel-long"), &s.longChoice, []formspkg.SelectOption{
+					{Value: "一个非常非常长的选项名称，用来展示触发器上的单行省略与完整值提示"},
+					{Value: "短选项"},
+				}).Outline().Width(220).Label("长值").Placeholder("选择一个值")
+			})
+		})
+	})
+
 	s.sectionNote(c, t, "宽度", "随内容，但有默认最小宽度；Width 可显式指定", func() {
 		s.card(c, t, func() {
 			ui.Column(c).Gap(t.Space(2)).Children(func() {

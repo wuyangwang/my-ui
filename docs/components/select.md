@@ -70,3 +70,21 @@ h.Select(&app.lang, []formspkg.SelectOption{
 }).Outline().Placeholder("选择语言").
 	OnChanged(func(v string) { app.lang = v })
 ```
+
+## 状态与限制
+
+| 状态 | 表现 |
+|---|---|
+| 默认 | 触发器取输入控件的表面与边框，颜色每帧从 `c.Theme()` 读 |
+| 悬停（hover） | 触发器底色取 `SurfaceHover`、边框取主题派生色，经 `StateTransition` 淡入 |
+| 按下（pressed） | 触发器底色取 `SurfacePressed` |
+| 禁用 | 不响应悬停/点击，光标为 `CursorNotAllowed` |
+| 清除图标悬停 | X 字形旋转 90° 并变深（`NewIconAction` 的 `SpinOnHover`），无按钮外观 |
+| 选中项打勾 | 首次出现时淡入并轻微放大；动画走框架，Reduce Motion 时直达终态 |
+| 长值 | 选中值、弹层选项、组名、占位与空文案走 `ValueText`：单行省略号 + 完整值 tooltip |
+
+**限制**
+
+- 触发器是无障碍树里的一个按钮：其中的值文字不是独立节点，屏幕阅读器从按钮读到的是绑定的 `Value`；完整标签由 tooltip 承载。
+- `ValueText` 只做单行裁切，不换行；需要多行内容时用应用自己构建的 `ui.Text`。
+- 弹层内容由 mygo 接管，不能插入自定义头尾（见上文）。

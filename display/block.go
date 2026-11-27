@@ -48,6 +48,11 @@ func NewBlock(c *ui.Context, o BlockOptions) *Block {
 		root = ui.Box(c)
 	}
 	root.Radius(Radius(c.Theme(), RadiusLg)).Transition(StateTransition())
+	focus := c.Theme().Focus
+	if focus.A == 0 {
+		focus = c.Theme().Accent
+	}
+	root.FocusRingColor(focus).FocusRingOffset(c.Theme().FocusRingOffset)
 	b.Element = root
 	b.applyLook()
 	if o.Label != "" {
@@ -100,6 +105,14 @@ func (b *Block) applyLook() {
 		root.Shadow(0, 1, 2, 0, t.Text.Alpha(0.06)).
 			Shadow(0, 8, 24, -8, t.Text.Alpha(0.10))
 	}
+	// A clickable block dips a hair while pressed. The value rides on a
+	// framework animation, so Reduce Motion makes the dip arrive at once.
+	pressTarget := float32(0)
+	if b.o.Clickable && root.Pressed() {
+		pressTarget = 1
+	}
+	press := root.AnimateTo("block-press", pressTarget, ui.Animation{Duration: MotionFast})
+	root.Scale(1-0.01*press, 1-0.01*press)
 }
 
 // Variant applies the shared variant v and returns the block.

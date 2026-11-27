@@ -71,6 +71,43 @@ func TestComboBoxChoosesAnOption(t *testing.T) {
 	}
 }
 
+func TestComboBoxIsReadOnlyAfterChoice(t *testing.T) {
+	for _, editable := range []bool{false, true} {
+		var value string
+		view := func(c *ui.Context) {
+			Apply(c, Options{Appearance: AppearanceLight})
+			b := NewComboBox(c, ComboOptions{
+				Value: &value,
+				Options: []SelectOption{
+					{Label: "Alpha", Value: "a"},
+					{Label: "Beta", Value: "b"},
+				},
+				Label: "选择",
+			}).Outline()
+			if editable {
+				b.EditableAfterChoice(true)
+			}
+		}
+		tt := ui.NewTester(view, 320, 240)
+		tt.Advance(time.Second)
+		if err := tt.Click("选择"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+		if err := tt.Click("Beta"); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+		info, ok := tt.Access("选择")
+		if !ok {
+			t.Fatal("the trigger is missing")
+		}
+		if info.ReadOnly == editable {
+			t.Errorf("editable=%v: ReadOnly=%v, want %v", editable, info.ReadOnly, !editable)
+		}
+	}
+}
+
 func TestComboBoxChosenAndSelectedReadAcrossFrames(t *testing.T) {
 	var value string
 	var combo *ComboBox
@@ -295,6 +332,9 @@ func TestComboBoxCallbackAttachedAfterTheChoiceFires(t *testing.T) {
 	// Attach on a later frame: the choice is kept until a callback is
 	// present, so late attachment still receives it.
 	attach = true
+	// The app changed a value outside the view: ask the tester for a
+	// frame so the view can rebuild and register the late callback.
+	tt.Frame()
 	tt.Advance(time.Second)
 	if chosen != "b" {
 		t.Errorf("the callback attached after the choice reported %q, want %q", chosen, "b")

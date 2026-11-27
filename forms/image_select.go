@@ -33,7 +33,9 @@ type ImageSelectProps[T comparable] struct {
 // ImageSelect is a radio group of pictures with labels. A click chooses a
 // tile and writes the app's pointer; the arrows move the choice while the
 // group has the focus. The chosen tile takes a ring in the theme's accent,
-// which darkens on hover, as a theme picker does.
+// which darkens on hover, as a theme picker does. A tile fills with the
+// theme's hover surface under the pointer, and a long caption is clamped
+// to one line with a tooltip carrying the whole label.
 type ImageSelect[T comparable] struct {
 	ui.Element
 	selected *T
@@ -69,6 +71,15 @@ func NewImageSelect[T comparable](c *ui.Context, selected *T, p ImageSelectProps
 				Radius(Radius(t, RadiusLg)).Clip().
 				Cursor(ui.CursorPointer).TabStop(true).
 				Transition(StateTransition())
+			bg := t.Surface
+			if !tile.IsDisabled() {
+				if tile.Pressed() {
+					bg = t.SurfacePressed
+				} else if tile.Hovered() {
+					bg = t.SurfaceHover
+				}
+			}
+			tile = tile.Background(bg)
 			if chosen {
 				ring := t.Accent
 				if tile.Hovered() || tile.Pressed() {
@@ -97,7 +108,7 @@ func NewImageSelect[T comparable](c *ui.Context, selected *T, p ImageSelectProps
 					if opt.Icon != nil {
 						ui.Icon(c, opt.Icon()).Size(IconSizeSm, IconSizeSm).TextColor(ink)
 					}
-					ui.Text(c, opt.Label).FontSize(TextSize(t, TextSm)).TextColor(ink)
+					ValueText(c, opt.Label).FontSize(TextSize(t, TextSm)).TextColor(ink)
 				})
 			})
 			if tile.Clicked() {

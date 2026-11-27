@@ -38,3 +38,4 @@ overlaypkg.NewTooltip(c, ctrlpkg.NewButton(c, "帮助").Element, "这是帮助�
 - 提示的小箭头（框架没有，shadcn 有）。
 - 触发方式只有悬停与聚焦（框架如此；点击触发需 app 自己接）。
 - 只有文字内容（回调里能建更多，API 未开放）。
+- Tooltip 不是面板式对话框，没有右上角关闭图标；指针离开或焦点移开即收起。

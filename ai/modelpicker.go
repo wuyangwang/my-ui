@@ -11,7 +11,9 @@ import (
 
 // ModelOption is one model the picker offers. Group heads a section, Icon
 // replaces the default model glyph, and Context, Speed and Price show as
-// small capability chips. Disabled models are shown but cannot be chosen.
+// small capability chips. Names, group heads and chips are value labels:
+// a long one shows an ellipsis and a tooltip with the whole string.
+// Disabled models are shown but cannot be chosen.
 type ModelOption struct {
 	ID          string
 	Name        string
@@ -35,7 +37,10 @@ func (o ModelOption) Text() string {
 
 // ModelPicker is a searchable drop-down of models. Its trigger is a text
 // field whose content the app owns; the chosen ID is reported for one frame
-// by mygo and kept on the input for later frames.
+// by mygo and kept on the input for later frames. A chevron beside the input
+// turns while the popup shows, and the tick on the chosen option arrives
+// with a fade and a scale; both ride on mygo's animations, so the desktop's
+// Reduce Motion preference is respected.
 //
 //	var query string
 //	picker := ai.NewModelPicker(c, &query, models).Outline()
@@ -43,36 +48,52 @@ func (o ModelOption) Text() string {
 //		app.model = picker.Chosen()
 //	}
 type ModelPicker struct {
-	ui.Element
-	parts     ui.ComboboxParts
-	c         *ui.Context
-	text      *string
-	options   []ModelOption
-	variant   Variant
-	size      Size
-	shape     Shape
-	invalid   bool
-	chosen    *string
-	emptyRef  *string
-	filterRef *func(ModelOption, string) bool
+	ui.Element // the text input, the control a Field describes
+	c          *ui.Context
+	parts      ui.ComboboxParts
+	root       ui.Element // the frame around the input and the chevron
+	glyph      ui.Element // the stable slot holding the chevron
+	text       *string
+	options    []ModelOption
+	variant    Variant
+	size       Size
+	shape      Shape
+	width      float32
+	invalid    bool
+	chosen     *string
+	emptyRef   *string
+	filterRef  *func(ModelOption, string) bool
+	// editableAfterChoice keeps the trigger writable once a model is
+	// chosen. The default is read-only: the chosen name is a value, not
+	// a query the app might accidentally edit.
+	editableAfterChoice bool
 }
 
 // NewModelPicker builds a model drop-down over text and options. text is the
 // app's search field: the picker writes the chosen model's name into it and
-// reads what the user typed to narrow the list.
+// reads what the user typed to narrow the list. The text input keeps its
+// identity across frames: the frame and the chevron are built around it, so
+// the caret and the editor state survive a rebuild of the picker.
 func NewModelPicker(c *ui.Context, text *string, options []ModelOption) *ModelPicker {
 	p := &ModelPicker{c: c, text: text, options: options}
-	parts := ui.ComboboxBase(c, text)
-	p.parts = parts
-	p.Element = parts.Input.FillWidth().MinWidth(c.Theme().Space(30))
-	p.chosen = ui.Local(p.Element, "model-chosen", func() string { return "" })
-	p.emptyRef = ui.Local(p.Element, "model-empty", func() string { return "" })
-	p.filterRef = ui.Local(p.Element, "model-filter", func() func(ModelOption, string) bool { return nil })
+	t := c.Theme()
+	root := ui.Row(c).AlignItems(ui.Center)
+	p.root = root
+	root.Children(func() {
+		p.parts = ui.ComboboxBase(c, text)
+		p.parts.Input = p.parts.Input.Grow(1).MinWidth(t.Space(30))
+		p.Element = p.parts.Input
+		p.glyph = ui.Row(c).AlignItems(ui.Center)
+	})
+	p.chosen = ui.Local(root, "model-chosen", func() string { return "" })
+	p.emptyRef = ui.Local(root, "model-empty", func() string { return "" })
+	p.filterRef = ui.Local(root, "model-filter", func() func(ModelOption, string) bool { return nil })
 
-	parts.Popup(func(panel ui.Element) {
+	p.parts.Popup(func(panel ui.Element) {
 		t := c.Theme()
 		panel.Background(t.Background).Border(1, t.Border).Radius(Radius(t, RadiusMd)).
-			Padding(t.Space(1)).Shadow(0, 2, 8, 0, t.TextMuted.Alpha(0.15))
+			Padding(t.Space(1)).Gap(t.Space(0.5)).
+			Shadow(0, 2, 8, 0, t.TextMuted.Alpha(0.15))
 		filter := strings.TrimSpace(*text)
 		group := ""
 		matched := 0
@@ -84,26 +105,38 @@ func NewModelPicker(c *ui.Context, text *string, options []ModelOption) *ModelPi
 				matched++
 				if o.Group != "" && o.Group != group {
 					group = o.Group
-					ui.Text(c, group).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
+					ValueText(c, group).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted).
 						Padding(t.Space(1), t.Space(2))
 				}
-				item := parts.Item(o.ID)
+				item := p.parts.Item(o.ID)
 				item.Disabled(o.Disabled)
+				// One state a time: the pointer's row tints on hover,
+				// keyboard highlight keeps mygo's own look, and both
+				// fade through the shared transition.
+				if !o.Disabled && (item.Hovered() || item.Highlighted()) {
+					item = item.Background(t.SurfaceHover)
+				}
+				item = item.Transition(StateTransition())
 				item.Children(func() {
-					ui.Row(c).AlignItems(ui.Center).Gap(t.Space(2)).Children(func() {
+					ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(t.Space(2)).
+						Padding(t.Space(1), t.Space(2)).Children(func() {
 						glyph := o.Icon
 						if glyph == nil {
 							glyph = icons.CpuAi()
 						}
 						ui.Icon(c, glyph).Size(IconSizeSm, IconSizeSm).TextColor(t.Accent)
-						ui.Column(c).Gap(0).Children(func() {
-							ui.Text(c, o.Text())
+						ui.Column(c).Gap(0).Grow(1).Children(func() {
+							// The name is a value: one line with an ellipsis
+							// and a tip carrying the whole string. The
+							// description is user-supplied prose and stays
+							// multi-line.
+							ValueText(c, o.Text())
 							if o.Description != "" {
 								ui.Text(c, o.Description).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted)
 							}
 						})
 						if o.ID == *p.chosen {
-							ui.Icon(c, icons.Check()).Size(IconSizeSm, IconSizeSm).TextColor(t.Accent)
+							p.check(c, t, o.ID)
 						}
 					})
 					if o.Context != "" || o.Speed != "" || o.Price != "" {
@@ -118,14 +151,16 @@ func NewModelPicker(c *ui.Context, text *string, options []ModelOption) *ModelPi
 				})
 			}
 			if matched == 0 && *p.emptyRef != "" {
-				ui.Text(c, *p.emptyRef).TextColor(t.TextMuted).
+				ValueText(c, *p.emptyRef).TextColor(t.TextMuted).
 					FontSize(TextSize(t, TextSm)).Padding(t.Space(2))
 			}
 		})
 	})
+	p.glyph.Children(func() { p.chevron() })
+
 	// MyGo reports a choice for one frame only. Copy it onto the input now
 	// and echo the model's name into the text the app holds.
-	if v, ok := parts.Chosen(); ok {
+	if v, ok := p.parts.Chosen(); ok {
 		*p.chosen = v
 		for _, o := range options {
 			if o.ID == v {
@@ -134,14 +169,51 @@ func NewModelPicker(c *ui.Context, text *string, options []ModelOption) *ModelPi
 			}
 		}
 	}
+	p.apply()
 	return p
 }
 
-// modelChip draws one capability as a muted pill.
+// chevron draws the arrow beside the input. It turns to point up while the
+// popup shows. The rotation rides on mygo's animation, so Reduce Motion
+// shows the two positions at once.
+func (p *ModelPicker) chevron() {
+	c := p.c
+	turn := float32(0)
+	if p.parts.Open() {
+		turn = 180
+	}
+	arrow := ui.Icon(c, icons.ChevronDown()).Size(IconSizeSm, IconSizeSm).
+		TextColor(c.Theme().TextMuted)
+	arrow = arrow.Rotate(arrow.AnimateTo("model-arrow", turn, ui.Animation{Duration: MotionNormal}))
+}
+
+// check draws the tick of the chosen option. Its opacity fades and its
+// scale grows the first time that option shows the mark: the seed lives on
+// the picker's stable frame, because a popup rebuilds its rows each frame.
+// Both values ride on mygo's animations, so Reduce Motion takes them to
+// their target at once (the fade is NonMotion, so it still fades).
+func (p *ModelPicker) check(c *ui.Context, t *ui.Theme, id string) {
+	fadeKey, growKey := "model-check-fade:"+id, "model-check-grow:"+id
+	entered := ui.Local(p.root, "model-check-entered:"+id, func() bool { return false })
+	if !*entered {
+		p.root.Jump(fadeKey, 0)
+		p.root.Jump(growKey, 0)
+		*entered = true
+		c.Invalidate()
+	}
+	fade := p.root.AnimateTo(fadeKey, 1, ui.Animation{Duration: MotionNormal, NonMotion: true})
+	grow := p.root.AnimateTo(growKey, 1, ui.Animation{Duration: MotionFast})
+	s := 0.6 + 0.4*grow
+	ui.Icon(c, icons.Check()).Size(IconSizeSm, IconSizeSm).TextColor(t.Accent).
+		Opacity(fade).Scale(s, s)
+}
+
+// modelChip draws one capability as a muted pill. Long capabilities get
+// one line and a full-value tip, as the model names do.
 func modelChip(c *ui.Context, t *ui.Theme, s string) {
 	ui.Row(c).Padding(t.Space(0.5), t.Space(1)).Background(t.SurfaceHover).
 		Radius(Radius(t, RadiusSm)).Children(func() {
-		ui.Text(c, s).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted)
+		ValueText(c, s).FontSize(TextSize(t, TextXs)).TextColor(t.TextMuted)
 	})
 }
 
@@ -220,9 +292,11 @@ func (p *ModelPicker) Shape(s Shape) *ModelPicker {
 	return p
 }
 
-// Width pins the trigger to w DIPs and returns the picker, for chaining.
+// Width pins the trigger frame to w DIPs and returns the picker, for
+// chaining. Zero fills the parent.
 func (p *ModelPicker) Width(w float32) *ModelPicker {
-	p.Element = p.Element.Width(w)
+	p.width = w
+	p.apply()
 	return p
 }
 
@@ -298,7 +372,7 @@ func (p *ModelPicker) Invalid(on bool) *ModelPicker {
 }
 
 // EmptyText sets what the popup shows when nothing matches and returns the
-// picker, for chaining.
+// picker, for chaining. A long hint gets an ellipsis and a full-value tip.
 func (p *ModelPicker) EmptyText(s string) *ModelPicker {
 	if p.emptyRef != nil {
 		*p.emptyRef = s
@@ -319,7 +393,9 @@ func (p *ModelPicker) Filter(fn func(o ModelOption, query string) bool) *ModelPi
 // Control returns the element a field describes: the trigger input.
 func (p *ModelPicker) Control() ui.Element { return p.Element }
 
-// apply paints the trigger's variant and size on this frame's theme.
+// apply paints the trigger frame's variant and size on this frame's theme.
+// The input stays the control a Field describes; the frame owns the border
+// and the padding, as in forms.ComboBox.
 func (p *ModelPicker) apply() {
 	t := p.c.Theme()
 	l := formspkg.FrameLookOf(p.variant, t)
@@ -329,14 +405,32 @@ func (p *ModelPicker) apply() {
 		if p.invalid {
 			border = t.Danger
 		}
-		p.Element = p.Element.Background(l.Bg).Border(l.Width, border).
-			Radius(Radius(t, RadiusMd)).Padding(v, h)
+		p.root = p.root.Background(l.Bg).Border(l.Width, border).Radius(Radius(t, RadiusMd)).Padding(v, h)
+		p.Element = p.Element.Background(ui.Transparent).Border(0, ui.Transparent).Padding(0)
 	}
 	switch p.shape {
 	case ShapeRound, ShapeCircle:
-		p.Element = p.Element.Radius(1000)
+		p.root = p.root.Radius(1000)
 	default:
-		p.Element = p.Element.Radius(Radius(t, RadiusMd))
+		p.root = p.root.Radius(Radius(t, RadiusMd))
+	}
+	if p.width > 0 {
+		p.root = p.root.Width(p.width)
+	} else {
+		p.root = p.root.FillWidth().MinWidth(t.Space(30))
 	}
 	p.Element = p.Element.FontSize(formspkg.FrameFontSize(t, p.size))
+	// Once chosen, the model name is a value: keep the visible label but
+	// stop the field from editing the app's query.
+	p.Element = p.Element.ReadOnly(p.Chosen() != "" && !p.editableAfterChoice)
+}
+
+// EditableAfterChoice keeps the trigger writable after a model is chosen.
+// The default is read-only: the chosen name is a value, not a query the app
+// might accidentally edit. Clearing the app's text and chosen state makes
+// the field writable again either way.
+func (p *ModelPicker) EditableAfterChoice(on bool) *ModelPicker {
+	p.editableAfterChoice = on
+	p.apply()
+	return p
 }

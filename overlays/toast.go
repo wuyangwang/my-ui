@@ -123,7 +123,10 @@ func toastCard(c *ui.Context, t ui.Toast) {
 				TextColor(toastSemanticColor(th, t.Type))
 		}
 		ui.Column(c).Grow(1).Gap(th.Space(1)).Children(func() {
-			ui.Text(c, t.Title).Bold()
+			// A toast title is a value: one line, ellipsized when it is
+			// too long, with the whole text on hover or focus. The
+			// description is prose and stays free to wrap.
+			ValueText(c, t.Title).Bold()
 			if t.Description != "" {
 				ui.Text(c, t.Description).TextColor(th.TextMuted)
 			}
@@ -132,9 +135,17 @@ func toastCard(c *ui.Context, t ui.Toast) {
 			action := parts.ActionButton().TextColor(th.Accent).FontWeight(600)
 			action.Children(func() { ui.Text(c, t.Action) })
 		}
-		close := parts.CloseButton().TextColor(th.TextMuted)
-		close.Children(func() { ctrlpkg.NewIcon(c, icons.X()).Size(SizeSm) })
-		close.Label(Message(c, "close"))
+		// The close affordance is an icon action, like the other close
+		// buttons in the library: its ink fades and the glyph turns a
+		// quarter turn under the pointer. CloseToast keeps mygo's toast
+		// state and OnClose callback intact.
+		ctrlpkg.NewIconAction(c, ctrlpkg.IconActionOptions{
+			SVG:         icons.X(),
+			Label:       Message(c, "close"),
+			IconSize:    IconSizeSm,
+			SpinOnHover: true,
+			OnClick:     func() { c.CloseToast(t.ID) },
+		})
 	})
 }
 

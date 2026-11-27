@@ -9,6 +9,11 @@ import (
 // Table is mygo's Table with shadcn's container: a hairline border,
 // the theme's radius and background, and the shared text scale.
 // Sorting, selection and column resizing stay with mygo's ListState.
+//
+// mygo's Table hands the cell builder only a row and a column index: there
+// is no TableRow handle exposing Hovered(), as a List's Rows builder has.
+// A per-row hover tint therefore cannot be added here; the framework's
+// own hover and selection look stays as it is.
 type Table struct {
 	ui.Element
 	c       *ui.Context

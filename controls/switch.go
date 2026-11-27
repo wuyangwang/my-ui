@@ -56,6 +56,7 @@ func (s *Switch) dims() (w, h float32) {
 func (s *Switch) build() {
 	c := s.c
 	on := s.on
+	still := c.Preferences().ReduceMotion
 	w, h := s.dims()
 	sw := ui.SwitchBase(c, on).Size(w, h).Radius(h / 2)
 	pos := sw.Animate("knob", switchPos(on != nil && *on), switchKnobTime)
@@ -72,8 +73,12 @@ func (s *Switch) build() {
 		knob := ui.Rect{X: r.X + in + pos*(r.W-r.H), Y: r.Y + in, W: d, H: d}
 		p.Shadow(knob, d/2, 0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.25))
 		if s.loading {
-			// A spinner in the knob, turning as the desktop animates.
-			ang := float32(p.Now().UnixMilli()%1000) / 1000 * 360
+			// A spinner in the knob, turning as the desktop animates
+			// and resting when it asks for less motion.
+			ang := float32(0)
+			if !still {
+				ang = float32(p.Now().UnixMilli()%1000) / 1000 * 360
+			}
 			p.Transform(ui.Rotation(ang), knob.X+knob.W/2, knob.Y+knob.H/2, func() {
 				p.Icon(icons.LoaderCircle(), knob, th.Accent)
 			})
@@ -119,7 +124,8 @@ func (s *Switch) Lg() *Switch { return s.Size(SizeLg) }
 
 // Loading shows a spinner in the knob and stops clicks, for the time a
 // change is being saved. It returns the switch for chaining. The painter
-// reads the flag from the switch, so no rebuild is needed.
+// reads the flag from the switch, so no rebuild is needed. The spinner
+// rests unrotated under Reduce Motion.
 func (s *Switch) Loading(on bool) *Switch {
 	s.loading = on
 	s.Element = s.Element.Disabled(on)

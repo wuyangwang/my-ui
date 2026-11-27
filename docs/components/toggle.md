@@ -32,6 +32,9 @@ if t.Changed() { /* 本帧翻转 */ }
 
 ## 状态与限制
 
+- 按下时整体缩到 98% 再回弹，走 `AnimateTo` + `MotionFast`，纯视觉变换不改变布局尺寸。
+- 焦点环保留框架实现，颜色取当帧 `t.Focus`（为空回退 `t.Accent`），偏移取 `t.FocusRingOffset`。
+
 ### 已知限制
 
 - `OnChanged` 是即时链式调用，晚一帧 attach 会丢事件；这种场景用 `Handle`。

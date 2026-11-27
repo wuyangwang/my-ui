@@ -79,7 +79,9 @@ func NewHoverCard(c *ui.Context, o HoverCardOptions) *HoverCard {
 		panel := ui.PopoverBase(c, trigger, open, func(p ui.Element) {
 			p = p.Background(t.Background).Border(1, t.Border).
 				Radius(Radius(t, RadiusMd)).Padding(t.Space(3), t.Space(4)).
-				Shadow(0, 4, 16, -4, t.Text.Alpha(0.18))
+				Shadow(0, 4, 16, -4, t.Text.Alpha(0.18)).
+				Transition(StateTransition())
+			OverlayEnter(c, p, "hover-card-enter")
 			if o.Body != nil {
 				p.Children(o.Body)
 			}

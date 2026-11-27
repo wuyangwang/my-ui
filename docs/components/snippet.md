@@ -41,3 +41,4 @@ display.NewSnippet(c, "go get github.com/wuyangwang/my-ui", display.SnippetOptio
 
 - 使用与 Highlighter 相同的简化分词器，不是完整语法高亮。
 - 复制后不显示“已复制”的状态提示（无计时器），由 `OnCopy` 交给 app。
+- 复制按钮是 `controls.NewIconAction` 的复制 affordance，不是关闭/清除图标，因此不启用 `SpinOnHover`；本组件没有 X 关闭按钮。单行代码用横向滚动而非省略/tooltip（它是内容，不是值）。

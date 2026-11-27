@@ -52,6 +52,7 @@ type Button struct {
 // "Save"). Clicked() reports the click on it as on ui.Button.
 func NewButton(c *ui.Context, label string) *Button {
 	b := &Button{c: c}
+	t := c.Theme()
 	btn := ui.Button(c, "")
 	btn.Children(func() {
 		b.icon = ui.Row(c).AlignItems(ui.Center)
@@ -61,15 +62,32 @@ func NewButton(c *ui.Context, label string) *Button {
 		b.end = ui.Row(c).AlignItems(ui.Center)
 	})
 	// The room between the icon and the text rides on the icon, so that
-	// a button without an icon has no room in it.
-	b.Element = btn.Gap(0).Transition(StateTransition())
+	// a button without an icon has no room in it. The framework's own
+	// focus ring stays on; only its color follows the theme.
+	b.Element = btn.Gap(0).Transition(StateTransition()).
+		FocusRingColor(focusRingColor(t)).FocusRingOffset(t.FocusRingOffset)
 	// Apply the default scale even without a Variant: a bare button is
 	// still a shadcn-sized button, not the framework's built-in one.
 	b.applySizing()
 	// Size to the content as a button does: a column stretches its
 	// children across, which a button never asks for.
 	b.AlignSelf(ui.Start)
+	b.applyMotion()
 	return b
+}
+
+// applyMotion adds the press feedback: the button shrinks a little while
+// it is held down and returns as the pointer lifts. It is a transform of
+// the element, so the size of the button in the layout never changes.
+// The value rides on a framework animation, which Reduce Motion settles
+// at once.
+func (b *Button) applyMotion() {
+	target := float32(0)
+	if !b.Element.IsDisabled() && b.Element.Pressed() {
+		target = 1
+	}
+	p := b.Element.AnimateTo("button-press", target, ui.Animation{Duration: MotionFast})
+	b.Element = b.Element.Scale(1-0.02*p, 1-0.02*p)
 }
 
 // look is the colors one variant paints on a build's theme: the fill at
@@ -255,14 +273,20 @@ func (b *Button) EndIcon(svg *ui.SVG) *Button {
 // Busy sets or clears the busy state and returns the button, for
 // chaining. While busy a spinner takes the place of the icon before the
 // text, and the button takes no clicks. The icon is restored when the
-// state clears.
+// state clears. The spinner turns while the desktop allows motion and
+// rests, unrotated, under Reduce Motion.
 func (b *Button) Busy(on bool) *Button {
 	c := b.c
 	b.busy = on
 	b.icon.Children(func() {
 		if on {
 			spinner := ui.Icon(c, icons.LoaderCircle())
-			spinner = spinner.Rotate(spinner.Loop("spin", time.Second, ui.Linear) * 360)
+			// Loop deliberately keeps running under Reduce Motion in
+			// the framework; a busy spinner is motion, so stop it here
+			// and leave the glyph at rest when the desktop asks for less.
+			if !c.Preferences().ReduceMotion {
+				spinner = spinner.Rotate(spinner.Loop("spin", time.Second, ui.Linear) * 360)
+			}
 			if b.text.Valid() {
 				spinner.Margin(0, c.Theme().Space(1.5), 0, 0)
 			}

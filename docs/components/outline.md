@@ -20,3 +20,9 @@ func NewOutline[K comparable](
 | `children` | `func(K) []K` | 给定节点返回其子节点；`K` 零值的返回值作为根节点；nil 表示叶子 |
 | `title` | `func(K) string` | 行的文字；返回空串时显示节点的 `fmt.Sprint` |
 | 返回值 | `ui.Element` | 带容器外观的树视图 |
+
+## 状态与限制
+
+- **状态**：行标签走 `myui.ValueText`——超出宽度时单行省略，悬停或聚焦时 tooltip 显示完整标题；供 `title` 回调返回的仍是原始字符串。
+- **限制**：mygo 的 `OutlineRow` 只暴露 `Depth`/`Branch`/`Open`/`Arrow()`，没有 `Hovered()`，因此本封装无法给行加自己的悬停底色；框架自带的悬停与选中外观保持不变。
+- 颜色与间距每帧从 `c.Theme()` 读取，变化通过 `StateTransition()` 淡入；无计时器与 goroutine。

@@ -35,7 +35,7 @@ func (s *showcase) overlaysPage(c *ui.Context, t *ui.Theme) {
 		})
 	})
 
-	s.sectionNote(c, t, "对话框", "Modal：模态，点背景罩、按 Escape 或点右上角关闭", func() {
+	s.sectionNote(c, t, "对话框", "Modal：模态，点背景罩、按 Escape 或点右上角关闭；悬停 X 会转四分之一圈", func() {
 		s.card(c, t, func() {
 			overlaypkg.NewModal(c, overlaypkg.ModalOptions{
 				Open: &s.modalOpen,

@@ -37,7 +37,8 @@ func buildMenuItems(c *ui.Context, t *ui.Theme, parts ui.MenuParts, items []Menu
 		}
 		// shadcn's menu item is px-2 py-1: keep the rows compact, mygo's
 		// own item already carries some inset.
-		row := parts.Item().Padding(t.Space(1), t.Space(2)).Radius(Radius(t, RadiusSm))
+		row := parts.Item().Padding(t.Space(1), t.Space(2)).Radius(Radius(t, RadiusSm)).
+			Transition(StateTransition())
 		switch {
 		case item.Disabled:
 			row = row.Disabled(true).TextColor(t.TextMuted)
@@ -51,7 +52,7 @@ func buildMenuItems(c *ui.Context, t *ui.Theme, parts ui.MenuParts, items []Menu
 				ui.Icon(c, item.Icon).Size(IconSizeSm, IconSizeSm).
 					Margin(0, t.Space(1.5), 0, 0)
 			}
-			ui.Text(c, item.Label).FontSize(TextSize(t, TextSm))
+			ValueText(c, item.Label).FontSize(TextSize(t, TextSm))
 		})
 		if row.Clicked() {
 			if item.OnClick != nil {

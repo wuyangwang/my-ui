@@ -37,7 +37,13 @@ overlaypkg.NewHoverCard(c, overlaypkg.HoverCardOptions{
 
 ## 状态与限制
 
+**状态**
+
+- 面板首次出现时用 `OverlayEnter` 淡入；桌面开启减少动态效果时直接到位。
+- 面板颜色随主题每帧读取，并通过 `StateTransition` 渐变。
+
 **限制**
 
 - 只有悬停触发，没有点击/焦点触发（组件定位如此）。
 - 宽限是固定帧数，不可配。
+- HoverCard 不是面板式对话框，没有右上角关闭图标；指针离开并经宽限帧数后自动收起。

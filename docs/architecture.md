@@ -50,7 +50,7 @@ L0  —                                            仅依赖 github.com/egoist/m
 ## 6. 版本与依赖
 
 - 锁定 mygo **v0.10.0**（`go.mod`）；升级走专门提交，同步 `go.mod` / `README.md` / `AGENTS.md`。
-- 当前版本 my-ui **v0.8.1**（`myui.Version`，tag `v0.8.1`），与 mygo 独立编号。
+- 当前版本 my-ui **v0.9.0**（`myui.Version`，tag `v0.9.0`），与 mygo 独立编号。
 - 纯 Go module，`go get` 发布。
 
 ## 7. 测试与平台
@@ -74,3 +74,4 @@ L0  —                                            仅依赖 github.com/egoist/m
 - Tabs 竖排：`TabsBase.List` 是写死的行，无公开方向切换。
 - Progress 无障碍自定义 min/max：`hasRange/accRange` 非导出。
 - `Info` 语义色没有主题槽位；Modal 焦点陷阱细节不可控。
+- `ui.Element.Loop` 与 `ui.Painter.AnimationFrame` 在 v0.10.0 **不读取** `Preferences.ReduceMotion`，并会持续请求下一帧；my-ui 的旋转加载、骨架屏、徽标脉冲与进度条光扫都由组件用 `c.Preferences().ReduceMotion` 自行门控，减少动态效果时画一帧静态画面。

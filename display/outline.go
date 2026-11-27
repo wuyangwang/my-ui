@@ -38,7 +38,10 @@ import (
 // the generic call directly: there is no reflection and no separate
 // non-generic variant. Colors and metrics come from c.Theme() on each
 // build and changes fade through StateTransition; no timers or goroutines
-// are used.
+// are used. Row labels use ValueText, so an overlong title elides and its
+// full text rides in a tooltip. mygo's OutlineRow does not expose Hovered(),
+// so this wrapper cannot add a row hover tint of its own; the framework's
+// own hover and selection look remains.
 func NewOutline[K comparable](c *ui.Context, state *ui.OutlineState[K], children func(K) []K, title func(K) string) ui.Element {
 	if c == nil || state == nil {
 		return ui.Element{}
@@ -58,7 +61,9 @@ func NewOutline[K comparable](c *ui.Context, state *ui.OutlineState[K], children
 			label = fmt.Sprint(item)
 		}
 		ui.Row(c).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, label).FontSize(TextSize(t, TextSm))
+			// A row label is a value: it elides on overflow and the tooltip
+			// carries the whole title.
+			ValueText(c, label).FontSize(TextSize(t, TextSm))
 		})
 	}).Background(t.Surface).Border(1, t.Border).
 		Radius(Radius(t, RadiusLg)).Padding(t.Space(2)).

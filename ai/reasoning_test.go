@@ -25,6 +25,24 @@ func TestReasoningDrawsLevelsParametersAndPresets(t *testing.T) {
 	}
 }
 
+func TestReasoningCaptionsDescribeThemselves(t *testing.T) {
+	effort := 0
+	view := func(c *ui.Context) {
+		Apply(c, Options{Appearance: AppearanceDark})
+		NewReasoning(c, ReasoningOptions{
+			Effort: &effort, Levels: []string{"低", "中", "高"},
+		})
+	}
+	tt := ui.NewTester(view, 420, 320)
+	const caption = "Reasoning effort"
+	if _, ok := tt.Find(caption); !ok {
+		t.Fatalf("the caption %q is missing", caption)
+	}
+	if info, ok := tt.Access(caption); !ok || info.Description != caption {
+		t.Errorf("the caption has no full-value tip: %v, %v", info, ok)
+	}
+}
+
 func TestReasoningWritesTheChosenLevelAndPreset(t *testing.T) {
 	effort, temp, top := 0, 0.7, 0.95
 	view := func(c *ui.Context) {

@@ -1,6 +1,6 @@
 # Tag 规格书
 
-提供 任意 `Color`、`TagVariant`、`Round`、关闭时 `Hidden(true)` 仍调 `OnClose`。
+提供 任意 `Color`、`TagVariant`、`Round`、关闭时 `Hidden(true)` 仍调 `OnClose`。标签文字走 `myui.ValueText`：宽度不够时单行省略并带完整值 tooltip。
 
 ## API 契约（逐 prop）
 
@@ -34,3 +34,5 @@ display.NewTag(c, display.TagOptions{Label: "新功能", Color: ui.Hex("#7c3aed"
 
 - `Variant` 与 `Color` 同时存在时 `Color` 优先；语义色只在 `Color` 为零值时使用。
 - 关闭状态通过 `ui.Local` 跨帧保留，即使 app 没有读 `Closed` 也不会重新出现。
+- 关闭图标是 `controls.NewIconAction`，启用 `SpinOnHover`：悬停/聚焦只转动字形并改变墨色，不占额外布局。
+- `Label` 是值文本（单行省略 + 完整值 tooltip），不是可换行正文。

@@ -39,6 +39,29 @@ func TestChatListDrawsRolesAndKeysByMessageID(t *testing.T) {
 	}
 }
 
+func TestChatListValueLabelsDescribeThemselves(t *testing.T) {
+	const note = "一条很长很长的系统提示，长到需要提示完整的文本"
+	const stamp = "2026-11-27 09:30:00 这是很长的时间戳"
+	msgs := []ChatMessage{
+		{ID: "s", Role: System, Text: note},
+		{ID: "u", Role: User, Text: "你好", Time: stamp},
+	}
+	view := func(c *ui.Context) {
+		Apply(c, Options{Appearance: AppearanceDark})
+		NewChatList(c, msgs, nil, ChatListOptions{Time: true}).Height(240)
+	}
+	tt := ui.NewTester(view, 420, 300)
+	for _, s := range []string{note, stamp} {
+		info, ok := tt.AccessByRole(ui.RoleText, s)
+		if !ok {
+			t.Fatalf("the value %q is missing", s)
+		}
+		if info.Description != s {
+			t.Errorf("the tip for %q describes %q", s, info.Description)
+		}
+	}
+}
+
 func TestChatListNoFollowAndEmptyText(t *testing.T) {
 	var state ui.ListState
 	msgs := []ChatMessage{}

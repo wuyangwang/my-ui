@@ -14,7 +14,7 @@ func (s *showcase) colorSwatchesPage(c *ui.Context, t *ui.Theme) {
 		{Color: ui.Hex("#3b82f6"), Label: "蓝"},
 		{Color: ui.Transparent, Label: "透明"},
 	}
-	s.sectionNote(c, t, "ColorSwatches", "一组色块选一个颜色，方向键在色块间移动", func() {
+	s.sectionNote(c, t, "ColorSwatches", "一组色块选一个颜色，方向键在色块间移动；悬停显示色名", func() {
 		s.demoCard(c, t, "Circle", "圆形", "默认圆点，选中带勾", func() {
 			ctrlpkg.NewColorSwatches(c, &s.pickedColor, swatches...)
 		})

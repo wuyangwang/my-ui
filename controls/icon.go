@@ -110,10 +110,13 @@ func (i *Icon) Label(s string) *Icon {
 	return i
 }
 
-// Spin turns the icon, as a spinner does, and returns it, for
-// chaining. The turn slows down with the desktop's reduce motion.
+// Spin turns the icon, as a spinner does, and returns it, for chaining.
+// Under Reduce Motion the glyph rests unrotated: the framework's Loop
+// would otherwise keep turning even when the desktop asks for less.
 func (i *Icon) Spin() *Icon {
-	i.Element = i.Element.Rotate(i.Loop("spin", time.Second, ui.Linear) * 360)
+	if !i.c.Preferences().ReduceMotion {
+		i.Element = i.Element.Rotate(i.Loop("spin", time.Second, ui.Linear) * 360)
+	}
 	return i
 }
 

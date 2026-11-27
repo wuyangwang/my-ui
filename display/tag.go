@@ -122,12 +122,12 @@ func (t *Tag) build() {
 			t.icon = ui.Icon(t.c, t.o.Icon).Size(IconSizeXs, IconSizeXs)
 		}
 		if t.o.Label != "" {
-			t.label = ui.Text(t.c, t.o.Label)
+			t.label = ValueText(t.c, t.o.Label)
 		}
 		if t.o.Closed != nil || t.o.OnClose != nil {
 			ctrlpkg.NewIconAction(t.c, ctrlpkg.IconActionOptions{
 				SVG: icons.X(), Label: Message(t.c, "close"),
-				Size: 16, IconSize: IconSizeXs,
+				Size: 16, IconSize: IconSizeXs, SpinOnHover: true,
 				OnClick: func() {
 					if t.o.Closed != nil {
 						*t.o.Closed = true

@@ -73,6 +73,30 @@ func TestToastClosesWithItsButton(t *testing.T) {
 	}
 }
 
+func TestToastTitleDescribesItsFullValue(t *testing.T) {
+	const title = "一个非常长的提示标题，超过一行时仍要读得到完整内容"
+	view := func(c *ui.Context) {
+		Apply(c, Options{Appearance: AppearanceLight})
+		NewToastViewport(c)
+		if ctrlpkg.NewButton(c, "显示").Element.Clicked() {
+			NewToast(c, title).Timeout(-1).Show()
+		}
+	}
+	tt := ui.NewTester(view, 320, 240)
+	tt.Advance(time.Second)
+	if err := tt.Click("显示"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	info, ok := tt.Access(title)
+	if !ok {
+		t.Fatal("the toast title is not on screen")
+	}
+	if info.Description != title {
+		t.Errorf("the toast title describes %q, want %q", info.Description, title)
+	}
+}
+
 func TestToastRunsItsAction(t *testing.T) {
 	undone := false
 	view := func(c *ui.Context) {

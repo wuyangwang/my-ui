@@ -29,6 +29,8 @@ type Toggle struct {
 
 // NewToggle builds a toggle bound to *on, with label beside an optional
 // icon. The label may be empty when an icon and Label are used instead.
+// A press nudges the toggle down in scale, and the focus ring follows
+// the theme; neither changes the toggle's size in the layout.
 func NewToggle(c *ui.Context, on *bool, label string) *Toggle {
 	tg := &Toggle{c: c, on: on, size: SizeMd}
 	t := c.Theme()
@@ -86,9 +88,16 @@ func (t *Toggle) apply() {
 			border = th.Danger.Alpha(0.50)
 		}
 	}
+	press := float32(0)
+	if !t.Element.IsDisabled() && t.Element.Pressed() {
+		press = 1
+	}
+	p := t.Element.AnimateTo("toggle-press", press, ui.Animation{Duration: MotionFast})
 	t.Element = t.Element.Padding(v, h).Height(height).FontSize(font).
 		Radius(Radius(th, RadiusMd)).Background(bg).Border(1, border).
-		TextColor(fg).Transition(StateTransition())
+		TextColor(fg).Transition(StateTransition()).
+		FocusRingColor(focusRingColor(th)).FocusRingOffset(th.FocusRingOffset).
+		Scale(1-0.02*p, 1-0.02*p)
 }
 
 // toggleMetrics is the inset, font and height of a shared size.
@@ -204,11 +213,13 @@ type ColorWell struct {
 }
 
 // NewColorWell builds a swatch for *color with my-ui's border and
-// radius, on the theme's surface.
+// radius, on the theme's surface. The focus ring takes the theme's color
+// so it stays visible on every appearance.
 func NewColorWell(c *ui.Context, color *ui.Color) *ColorWell {
 	t := c.Theme()
 	return &ColorWell{Element: ui.ColorWell(c, color).
 		Border(1, t.Border).Radius(Radius(t, RadiusMd)).
 		Background(t.Surface).Padding(t.Space(1)).
-		Transition(StateTransition())}
+		Transition(StateTransition()).
+		FocusRingColor(focusRingColor(t)).FocusRingOffset(t.FocusRingOffset)}
 }

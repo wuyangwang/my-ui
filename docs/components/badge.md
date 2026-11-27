@@ -2,7 +2,7 @@
 
 > 位置：组件在 [`display/`](../../display) 子包；主题/tokens 仍在根包 `myui`。
 
-提供 Status 枚举、Text、ShowZero、Small、Processing 脉冲环。
+提供 Status 枚举、Text、ShowZero、Small、Processing 脉冲环。文字与计数走 `myui.ValueText`：放不下时单行省略，悬停或聚焦时 tooltip 显示完整值；状态点旁的文字同理。描述性长文不属于徽标，勿用本组件承载。
 
 ## API 契约（逐 prop）
 
@@ -46,4 +46,6 @@ display.NewBadge(c, "").Count(120, 99).Small(true) // 99+
 ## 限制
 
 - `BadgeOptions.Dot` 只把角标缩成小方块，颜色仍由 Variant 决定（默认 Destructive）。
-- 状态点的脉冲环是纯描边、不跟随主题以外的状态；Reduce Motion 下框架直接到目标值。
+- 状态点的脉冲环是纯描边、不跟随主题以外的状态。`Element.Loop` 不读取 Reduce Motion，组件自行检查：开启减少动态效果时不画脉冲环，状态点保持静止。
+- `Closable` 的关闭图标是 `controls.NewIconAction`，带 `SpinOnHover`：悬停或键盘聚焦时图标转向、只有字形墨色变化，不改变布局。
+- 文字用 `ValueText` 单行省略并附完整值 tooltip；这是值文本的约定，不是长文容器。

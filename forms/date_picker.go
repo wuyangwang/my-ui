@@ -9,7 +9,8 @@ import (
 )
 
 // DatePicker is mygo's DateInput with my-ui's shared field look: the
-// date pointer is the app's, and the calendar popup is mygo's.
+// date pointer is the app's, and the calendar popup is mygo's. The frame
+// takes the theme's hover surface under the pointer.
 type DatePicker struct {
 	ui.Element
 	c       *ui.Context
@@ -57,13 +58,7 @@ func (d *DatePicker) Width(w float32) *DatePicker {
 
 func (d *DatePicker) apply() {
 	t := d.c.Theme()
-	look := FrameLookOf(d.variant, t)
-	if !look.Native {
-		d.Element = d.Element.Background(look.Bg).Border(look.Width, look.Border)
-		if look.HasText {
-			d.Element = d.Element.TextColor(look.Text)
-		}
-	}
+	d.Element = framedLook(t, d.Element, FrameLookOf(d.variant, t))
 	v, h := FramePadding(t, d.size)
 	d.Element = d.Element.Radius(Radius(t, RadiusMd)).Padding(v, h).FontSize(FrameFontSize(t, d.size))
 	if d.width > 0 {

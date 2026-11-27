@@ -46,4 +46,5 @@ display.NewProgress(c, 0).Type(ProgressCircle).Percent(65)
 ## 限制
 
 - `(0,1]` 的小数兼容规则意味着 `1` 被读作 100%，而不是 1%；需要 1% 请用 `Percent(1)`（该方法直接收 0..100，不做小数换算）。
-- 活动态微光用绘制时帧号驱动，Reduce Motion 下框架不推进动画帧；颜色仍随主题变化。
+- 活动态微光改由 `Element.Loop` 在构建阶段读取相位（不再是绘制时 `Painter.Now()`/`AnimationFrame()`）；`Loop` 不读取 Reduce Motion，组件自行检查：开启减少动态效果时微光停在条中央的静止帧，不请求动画帧。
+- 状态勾/叉经 `AnimateTo("status…", …, NonMotion: true)` 做淡入与缩放：NonMotion 把这段变化标记为「不产生位移」，所以减少动态效果时淡入仍然平滑进行；缩放是围绕字形中心的视觉变换，不改变布局。可见性由 opacity 驱动而非 `Hidden`，空闲字形放在隐藏槽里以免占位。

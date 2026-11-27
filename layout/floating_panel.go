@@ -41,6 +41,9 @@ type FloatingPanelProps struct {
 	Actions func()
 	// Footer builds the action row at the foot of the panel.
 	Footer func()
+	// ShowClose hides the corner close button when false. A nil value
+	// keeps it on, as in the other panel overlays.
+	ShowClose *bool
 	// NoKeyboard leaves Escape engaged by default; set it to keep the
 	// panel open on Escape.
 	NoKeyboard bool
@@ -142,15 +145,19 @@ func NewFloatingPanel(c *ui.Context, open *bool, p FloatingPanelProps, build fun
 					Gap(t.Space(2)).Padding(t.Space(4)).
 					BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
 				head.Children(func() {
-					ui.Text(c, p.Title).FontSize(TextSize(t, TextMd)).Bold().Grow(1)
+					// The title is a value: one line, with the whole text
+					// available on hover or focus when it is truncated.
+					ValueText(c, p.Title).FontSize(TextSize(t, TextMd)).Bold().Grow(1)
 					if p.Actions != nil {
 						p.Actions()
 					}
-					close := controls.NewIconAction(c, controls.IconActionOptions{
-						SVG: icons.X(), Label: Message(c, "close"),
-					})
-					if close.Clicked() {
-						*open = false
+					if p.ShowClose == nil || *p.ShowClose {
+						controls.NewIconAction(c, controls.IconActionOptions{
+							SVG:         icons.X(),
+							Label:       Message(c, "close"),
+							SpinOnHover: true,
+							OnClick:     func() { *open = false },
+						})
 					}
 				})
 				body := ui.Box(c).Grow(1).MinHeight(0)
@@ -204,29 +211,38 @@ func (f *FloatingPanel) resizeHandle(c *ui.Context, p FloatingPanelProps, w, h *
 			}
 			*w = v
 		}
-		return
-	}
-	hnd = ui.Box(c).Absolute().Start(0).End(0).Height(grip).Cursor(ui.CursorResizeNS)
-	if p.Placement == FloatBottomRight || p.Placement == FloatBottomLeft {
-		hnd = hnd.Top(0)
 	} else {
-		hnd = hnd.Bottom(0)
-	}
-	_, dy, held := hnd.Dragged()
-	if held && dy != 0 {
-		sign := float32(1)
+		hnd = ui.Box(c).Absolute().Start(0).End(0).Height(grip).Cursor(ui.CursorResizeNS)
 		if p.Placement == FloatBottomRight || p.Placement == FloatBottomLeft {
-			sign = -1
+			hnd = hnd.Top(0)
+		} else {
+			hnd = hnd.Bottom(0)
 		}
-		v := *h + sign*dy
-		if v < minH {
-			v = minH
+		_, dy, held := hnd.Dragged()
+		if held && dy != 0 {
+			sign := float32(1)
+			if p.Placement == FloatBottomRight || p.Placement == FloatBottomLeft {
+				sign = -1
+			}
+			v := *h + sign*dy
+			if v < minH {
+				v = minH
+			}
+			if p.MaxHeight > 0 && v > p.MaxHeight {
+				v = p.MaxHeight
+			}
+			*h = v
 		}
-		if p.MaxHeight > 0 && v > p.MaxHeight {
-			v = p.MaxHeight
-		}
-		*h = v
 	}
+	// The grip is invisible at rest and lights up under the pointer or
+	// while it is held. The color rides on the element's own animation,
+	// so a reduced-motion desktop sees the target straight away.
+	tint := ui.Transparent
+	if hnd.Hovered() || hnd.Pressed() {
+		tint = t.Accent
+	}
+	hnd.Background(hnd.AnimateColor("grip", tint, ui.Animation{Duration: MotionFast})).
+		Transition(StateTransition())
 }
 
 // Open reports whether the panel shows.

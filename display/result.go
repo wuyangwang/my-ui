@@ -35,6 +35,8 @@ type ResultOptions struct {
 
 // NewResult builds a centered outcome page: a status icon in a tinted
 // disc, a title, a description and the app's own next-step controls.
+// Title is a value: it elides on overflow and a tooltip carries the whole
+// line; Description remains multi-line prose.
 func NewResult(c *ui.Context, o ResultOptions) ui.Element {
 	t := c.Theme()
 	icon, ink := resultLook(c, o.Status)
@@ -47,7 +49,7 @@ func NewResult(c *ui.Context, o ResultOptions) ui.Element {
 			ui.Icon(c, icon).Size(IconSizeLg, IconSizeLg).TextColor(ink)
 		})
 		if o.Title != "" {
-			ui.Text(c, o.Title).FontSize(TextSize(t, Text2Xl)).Bold()
+			ValueText(c, o.Title).FontSize(TextSize(t, Text2Xl)).Bold()
 		}
 		if o.Description != "" {
 			ui.Text(c, o.Description).FontSize(TextSize(t, TextSm)).TextColor(t.TextMuted)

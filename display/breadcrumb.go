@@ -36,8 +36,14 @@ func NewBreadcrumb(c *ui.Context, items []string, chosen *int) *Breadcrumb {
 				ui.Text(c, item).FontSize(b.fontSize(t)).Bold().TextColor(t.Text)
 				continue
 			}
-			crumb := ctrlpkg.NewButton(c, item).Ghost().Xs().
+			// A clickable crumb is a value: one line that elides when it
+			// does not fit, with a tooltip carrying the whole name.
+			crumb := ctrlpkg.NewButton(c, "").Ghost().Xs().
 				FontSize(b.fontSize(t)).TextColor(t.TextMuted)
+			crumb.Label(item)
+			crumb.Children(func() {
+				ValueText(c, item)
+			})
 			if crumb.Clicked() && chosen != nil {
 				*chosen = i
 			}

@@ -13,7 +13,9 @@ import (
 //
 // The card is styled by the library, as shadcn's: a surface with a
 // border, rounded, with room in it. Shadowed() adds shadcn's soft shadow.
-// NewCardPanel makes a card with no heading, for free-form content.
+// NewCardPanel makes a card with no heading, for free-form content. The
+// heading is a value (ValueText): it elides on overflow and its tooltip
+// carries the full title, while Description stays multi-line prose.
 type Card struct {
 	ui.Element
 	c                      *ui.Context
@@ -47,7 +49,7 @@ func newCard(c *ui.Context, title string) *Card {
 				card.headText = ui.Row(c)
 				if title != "" {
 					card.headText.Children(func() {
-						ui.Text(c, title).FontSize(TextSize(t, TextLg)).Bold()
+						ValueText(c, title).FontSize(TextSize(t, TextLg)).Bold()
 					})
 				}
 				card.desc = ui.Row(c)
@@ -61,11 +63,12 @@ func newCard(c *ui.Context, title string) *Card {
 	return card
 }
 
-// Title sets the heading of the card, for chaining.
+// Title sets the heading of the card, for chaining. The heading is a
+// value: it elides when it does not fit and a tooltip carries the full text.
 func (card *Card) Title(s string) *Card {
 	if card.headText.Valid() {
 		card.headText.Children(func() {
-			ui.Text(card.c, s).FontSize(TextSize(card.c.Theme(), TextLg)).Bold()
+			ValueText(card.c, s).FontSize(TextSize(card.c.Theme(), TextLg)).Bold()
 		})
 	}
 	return card
